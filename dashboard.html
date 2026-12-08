@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resultados de encuestas – Alex y sus amigos</title>
+<title>Dashboard de caminatas – Alex y sus amigos</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   * { box-sizing: border-box; }
@@ -122,28 +122,52 @@
   .sesion { font-size: 12px; color: var(--text-secondary); }
   .sesion a { color: var(--brand); cursor: pointer; text-decoration: underline; }
   .oculto { display: none !important; }
+
+  .barra-superior { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+  .tabs { display: inline-flex; background: #e3e9e5; border-radius: 10px; padding: 3px; }
+  .tab {
+    border: none; background: transparent; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    font-size: 14px; font-weight: 600; color: var(--text-secondary); font-family: inherit;
+  }
+  .tab.activo { background: var(--surface-1); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .kpi .val.dinero { font-size: 28px; }
+  td.m, th.m { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.grupo td { background: var(--brand-soft); font-weight: 700; color: var(--brand); border-bottom: 1px solid #cfe3d3; }
+  tr.subtotal td { font-weight: 700; border-bottom: 2px solid var(--border); }
+  tr.total td { font-weight: 700; background: var(--brand); color: #fff; }
+  .chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #eef1ef; color: var(--text-secondary); }
+  .chip.cortesia { background: #fff3e0; color: #8a4b00; }
+  .chip.pend { background: #fdecea; color: #a13a2c; }
 </style>
 </head>
 <body class="viz-root">
 <div class="wrap">
   <header>
-    <h1>📊 Resultados de encuestas de satisfacción</h1>
+    <h1>📊 Dashboard de caminatas</h1>
     <p>Alex y sus amigos · Caminatas</p>
   </header>
 
   <div id="estado" class="estado"><div class="icono">⏳</div>Cargando resultados…</div>
 
   <div id="contenido" class="oculto">
-    <div class="filtros">
-      <select id="f-caminata" aria-label="Filtrar por caminata"></select>
-      <button class="btn" id="btn-tabla">📋 Ver tabla</button>
+    <div class="barra-superior">
+      <div class="tabs" role="tablist">
+        <button class="tab activo" data-tab="encuestas" role="tab">📝 Encuestas</button>
+        <button class="tab" data-tab="ingresos" role="tab">💰 Ingresos y participantes</button>
+      </div>
       <button class="btn" id="btn-recargar">🔄 Actualizar</button>
       <span class="espacio"></span>
       <span class="actualizado" id="actualizado"></span>
       <span class="sesion" id="sesion"></span>
     </div>
 
-    <div id="aviso-demo" class="demo oculto">⚠️ Estás viendo <strong>datos de ejemplo</strong> (modo demo). Quita <code>demo=1</code> del enlace para ver las respuestas reales.</div>
+    <div id="aviso-demo" class="demo oculto" style="margin-top:14px;">⚠️ Estás viendo <strong>datos de ejemplo</strong> (modo demo). Quita <code>demo=1</code> del enlace para ver los datos reales.</div>
+
+  <div id="tab-encuestas">
+    <div class="filtros">
+      <select id="f-caminata" aria-label="Filtrar por caminata"></select>
+      <button class="btn" id="btn-tabla">📋 Ver tabla</button>
+    </div>
 
     <section class="kpis">
       <div class="kpi">
@@ -207,6 +231,58 @@
       </div>
     </section>
   </div>
+
+  <!-- ═══════════════ PESTAÑA INGRESOS ═══════════════ -->
+  <div id="tab-ingresos" class="oculto">
+    <div class="filtros">
+      <select id="f-ingresos" aria-label="Filtrar ingresos por caminata"></select>
+      <button class="btn" id="btn-csv">⬇️ Descargar listado (CSV)</button>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi">
+        <div class="etq" id="ki-total-etq">Ingresos totales a la fecha</div>
+        <div class="val dinero" id="ki-total">$0</div>
+        <div class="nota" id="ki-total-nota"></div>
+      </div>
+      <div class="kpi">
+        <div class="etq">Participantes</div>
+        <div class="val" id="ki-part">0</div>
+        <div class="nota" id="ki-part-nota"></div>
+      </div>
+      <div class="kpi">
+        <div class="etq">Pago promedio por persona</div>
+        <div class="val dinero" id="ki-prom">–</div>
+        <div class="nota">Solo pagos mayores a $0 (sin cortesías)</div>
+      </div>
+      <div class="kpi">
+        <div class="etq">Pendientes de pago</div>
+        <div class="val" id="ki-pend">0</div>
+        <div class="nota">Inscritos en caminatas pagadas sin "Sí" en PAGADA</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel" id="panel-ing-caminata">
+        <h2>Ingresos por caminata</h2>
+        <p class="sub">Valor recaudado · entre paréntesis, personas que pagaron</p>
+        <div class="lienzo" id="lienzo-ing-caminata" style="height:260px;"><canvas id="c-ing-caminata"></canvas></div>
+      </div>
+
+      <div class="panel" id="panel-ing-acum">
+        <h2>Ingresos acumulados</h2>
+        <p class="sub">Total recaudado sumando cada caminata en orden de fecha</p>
+        <div class="lienzo" style="height:260px;"><canvas id="c-ing-acum"></canvas></div>
+      </div>
+
+      <div class="panel ancho">
+        <h2 id="titulo-listado">👥 Participantes y valor pagado</h2>
+        <p class="sub" id="sub-listado"></p>
+        <div class="tabla-wrap" style="max-height:640px;"><table id="tabla-ingresos"></table></div>
+      </div>
+    </section>
+  </div>
+  </div>
 </div>
 
 <script>
@@ -241,6 +317,8 @@
   const ETQ_DIF = ['Mucho más difícil', 'Un poco más difícil', 'Acorde a lo informado', 'Más fácil'];
 
   let FILAS = [];
+  let REGISTROS = [];
+  let TAB = 'encuestas';
   const graficos = {};
 
   Chart.defaults.font.family = '-apple-system, "Segoe UI", Roboto, Arial, sans-serif';
@@ -476,6 +554,204 @@
       '</tbody>';
   }
 
+  // ── Ingresos ───────────────────────────────────────────────────────────
+  const COP = v => '$' + Math.round(v || 0).toLocaleString('es-CO');
+  const COPcorto = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(1).replace('.', ',') + ' M' : v >= 1e3 ? '$' + Math.round(v / 1e3) + ' mil' : '$' + v;
+  const HOY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const fechaCorta = f => f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(2, 4);
+  const esParticipante = r => r.tipo === 'gratis' || r.pagado;
+
+  function llenarFiltroIngresos() {
+    const sel = document.getElementById('f-ingresos');
+    const previo = sel.value;
+    const grupos = {};
+    REGISTROS.forEach(r => {
+      const k = claveGrupo(r);
+      grupos[k] = grupos[k] || { tipo: r.tipo, total: 0 };
+      if (r.tipo === 'pagada' && r.pagado) grupos[k].total += r.valor;
+    });
+    const claves = Object.keys(grupos).sort((a, b) => b.split('|')[1].localeCompare(a.split('|')[1]));
+    sel.innerHTML = '<option value="">Todas las caminatas</option>' + claves.map(k => {
+      const [cam, fec] = k.split('|');
+      const extra = grupos[k].tipo === 'gratis' ? 'gratis' : COP(grupos[k].total);
+      return '<option value="' + esc(k) + '">' + esc(cam) + ' · ' + esc(fec) + ' (' + extra + ')</option>';
+    }).join('');
+    if (claves.indexOf(previo) >= 0) sel.value = previo;
+  }
+
+  function renderIngresos() {
+    const filtro = document.getElementById('f-ingresos').value;
+    const regs = filtro ? REGISTROS.filter(r => claveGrupo(r) === filtro) : REGISTROS;
+    const pagados = regs.filter(r => r.tipo === 'pagada' && r.pagado);
+    const participantes = regs.filter(esParticipante);
+    const pendientes = regs.filter(r => r.tipo === 'pagada' && !r.pagado);
+    const total = pagados.reduce((a, r) => a + r.valor, 0);
+    const conValor = pagados.filter(r => r.valor > 0);
+    const cortesias = pagados.length - conValor.length;
+
+    // KPIs
+    document.getElementById('ki-total-etq').textContent = filtro ? 'Ingresos de esta caminata' : 'Ingresos totales a la fecha';
+    document.getElementById('ki-total').textContent = COP(total);
+    const futuro = pagados.filter(r => r.fecha > HOY).reduce((a, r) => a + r.valor, 0);
+    const nPagadas = new Set(pagados.map(claveGrupo)).size;
+    document.getElementById('ki-total-nota').textContent = filtro
+      ? conValor.length + ' pago' + (conValor.length === 1 ? '' : 's') + ' confirmado' + (conValor.length === 1 ? '' : 's')
+      : 'De ' + nPagadas + ' caminata' + (nPagadas === 1 ? '' : 's') + ' pagada' + (nPagadas === 1 ? '' : 's') +
+        (futuro > 0 ? ' · incluye ' + COP(futuro) + ' pagados por adelantado' : '');
+    document.getElementById('ki-part').textContent = participantes.length;
+    const nGratis = participantes.length - pagados.length;
+    document.getElementById('ki-part-nota').textContent =
+      pagados.length + ' con pago confirmado' + (cortesias ? ' (' + cortesias + ' cortesía' + (cortesias === 1 ? '' : 's') + ')' : '') +
+      (nGratis ? ' · ' + nGratis + ' en caminatas gratis' : '');
+    document.getElementById('ki-prom').textContent = conValor.length ? COP(total / conValor.length) : '–';
+    document.getElementById('ki-pend').textContent = pendientes.length;
+
+    // Gráficos (solo con "Todas")
+    ['panel-ing-caminata', 'panel-ing-acum'].forEach(id => document.getElementById(id).classList.toggle('oculto', !!filtro));
+    if (!filtro) {
+      const g = {};
+      pagados.forEach(r => { const k = claveGrupo(r); g[k] = g[k] || { total: 0, n: 0 }; g[k].total += r.valor; g[k].n++; });
+      const claves = Object.keys(g).sort((a, b) => a.split('|')[1].localeCompare(b.split('|')[1]));
+      const etiquetas = claves.map(k => { const [c, d] = k.split('|'); return c + ' · ' + fechaCorta(d); });
+      const ancho = document.getElementById('lienzo-ing-caminata').clientWidth;
+      const maxCar = ancho < 480 ? 12 : 26;
+      const partir = t => t.split(' ').reduce((ls, w) => {
+        const u = ls[ls.length - 1];
+        if (u && (u + ' ' + w).length <= maxCar) ls[ls.length - 1] = u + ' ' + w; else ls.push(w);
+        return ls;
+      }, []);
+      const etiquetas2 = claves.map(k => { const [c, d] = k.split('|'); return partir(c).concat(fechaCorta(d)); });
+      const valores = claves.map(k => g[k].total);
+      const ns = claves.map(k => g[k].n);
+      document.getElementById('lienzo-ing-caminata').style.height = Math.max(200, claves.length * (document.getElementById('lienzo-ing-caminata').clientWidth < 480 ? 58 : 44) + 50) + 'px';
+      crear('c-ing-caminata', {
+        type: 'bar',
+        data: { labels: etiquetas2, datasets: [{ data: valores, backgroundColor: C('--brand'), borderRadius: 4, borderSkipped: 'start', barThickness: 18 }] },
+        options: {
+          indexAxis: 'y', maintainAspectRatio: false, animation: { duration: 300 },
+          layout: { padding: { right: 100, left: 6 } },
+          scales: {
+            x: { min: 0, grid: { color: C('--grid'), drawTicks: false }, border: { display: false },
+                 ticks: { padding: 6, maxTicksLimit: 4, maxRotation: 0, callback: v => COPcorto(v) } },
+            y: ejeY
+          },
+          plugins: {
+            legend: { display: false },
+            etiquetasValor: { formato: (v, i) => COP(v) + ' (' + ns[i] + ')' },
+            tooltip: Object.assign({}, tooltipBase, {
+              callbacks: { title: c => etiquetas[c[0].dataIndex], label: c => COP(c.raw) + ' · ' + ns[c.dataIndex] + ' persona(s) pagaron' }
+            })
+          }
+        },
+        plugins: [etiquetasValor]
+      });
+
+      let acum = 0;
+      const acumulado = valores.map(v => (acum += v));
+      crear('c-ing-acum', {
+        type: 'line',
+        data: {
+          labels: claves.map(k => fechaCorta(k.split('|')[1])),
+          datasets: [{
+            data: acumulado, borderColor: C('--brand'), backgroundColor: 'rgba(46,93,63,0.10)', fill: true,
+            borderWidth: 2, tension: 0.25, pointRadius: 4, pointHoverRadius: 6,
+            pointBackgroundColor: C('--brand'), pointBorderColor: C('--surface-1'), pointBorderWidth: 2
+          }]
+        },
+        options: {
+          maintainAspectRatio: false, animation: { duration: 300 },
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: { beginAtZero: true, grid: { color: C('--grid') }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: v => COPcorto(v) } },
+            x: { grid: { display: false }, border: { color: C('--border') } }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: Object.assign({}, tooltipBase, {
+              callbacks: {
+                title: c => etiquetas[c[0].dataIndex],
+                label: c => 'Acumulado: ' + COP(c.raw) + '  (+' + COP(valores[c.dataIndex]) + ')'
+              }
+            })
+          }
+        }
+      });
+    }
+
+    // Listado agrupado por caminata
+    const grupos = {};
+    regs.forEach(r => { (grupos[claveGrupo(r)] = grupos[claveGrupo(r)] || []).push(r); });
+    const claves = Object.keys(grupos).sort((a, b) => b.split('|')[1].localeCompare(a.split('|')[1]));
+    document.getElementById('sub-listado').textContent = filtro
+      ? 'Participantes de esta caminata, el valor que pagaron y los inscritos pendientes de pago'
+      : 'Agrupado por caminata, de la más reciente a la más antigua';
+    let html = '<thead><tr><th>#</th><th>Nombre</th><th>Transporte</th><th>Inscripción</th><th>Estado</th><th class="m">Valor</th></tr></thead><tbody>';
+    claves.forEach(k => {
+      const [cam, fec] = k.split('|');
+      const lista = grupos[k];
+      const tipo = lista[0].tipo;
+      const part = lista.filter(esParticipante).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      const pend = lista.filter(r => !esParticipante(r)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      const sub = part.reduce((a, r) => a + (tipo === 'pagada' ? r.valor : 0), 0);
+      html += '<tr class="grupo"><td colspan="6">🥾 ' + esc(cam) + ' · ' + esc(fec) + ' · ' + (tipo === 'gratis' ? 'Gratis' : 'Pagada') + '</td></tr>';
+      part.forEach((r, i) => {
+        const estado = tipo === 'gratis' ? '<span class="chip">Gratis</span>'
+          : r.valor === 0 ? '<span class="chip cortesia">Cortesía</span>' : '✅ Pagó';
+        html += '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(r.nombre) + '</td><td>' + (r.transporte ? '🚗 Sí' : '—') +
+          '</td><td>' + esc(r.inscrito.slice(0, 10)) + '</td><td>' + estado + '</td><td class="m">' + (tipo === 'gratis' ? '—' : COP(r.valor)) + '</td></tr>';
+      });
+      pend.forEach(r => {
+        html += '<tr style="color:var(--text-secondary);"><td class="n">·</td><td>' + esc(r.nombre) + '</td><td>' + (r.transporte ? '🚗 Sí' : '—') +
+          '</td><td>' + esc(r.inscrito.slice(0, 10)) + '</td><td><span class="chip pend">Pendiente</span></td><td class="m">—</td></tr>';
+      });
+      html += '<tr class="subtotal"><td></td><td colspan="4">Subtotal · ' + part.length + ' participante' + (part.length === 1 ? '' : 's') +
+        (pend.length ? ' · ' + pend.length + ' pendiente' + (pend.length === 1 ? '' : 's') : '') + '</td><td class="m">' + COP(sub) + '</td></tr>';
+    });
+    if (!claves.length) html += '<tr><td colspan="6" class="vacio">No hay inscripciones.</td></tr>';
+    else if (!filtro) html += '<tr class="total"><td></td><td colspan="4">TOTAL · ' + participantes.length + ' participantes</td><td class="m">' + COP(total) + '</td></tr>';
+    document.getElementById('tabla-ingresos').innerHTML = html + '</tbody>';
+  }
+
+  function descargarCSV() {
+    const filtro = document.getElementById('f-ingresos').value;
+    const regs = (filtro ? REGISTROS.filter(r => claveGrupo(r) === filtro) : REGISTROS)
+      .slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || a.nombre.localeCompare(b.nombre, 'es'));
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lineas = [['Caminata', 'Fecha', 'Tipo', 'Nombre', 'Estado', 'Valor', 'Transporte', 'Inscripción'].map(q).join(';')];
+    regs.forEach(r => {
+      const estado = r.tipo === 'gratis' ? 'Gratis' : !r.pagado ? 'Pendiente' : r.valor === 0 ? 'Cortesía' : 'Pagó';
+      const valor = r.tipo === 'pagada' && r.pagado ? r.valor : 0;
+      lineas.push([r.caminata, r.fecha, r.tipo, r.nombre, estado, valor, r.transporte ? 'Sí' : '', r.inscrito].map(q).join(';'));
+    });
+    const blob = new Blob(['﻿' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ingresos-caminatas-' + HOY + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function ingresosDemo() {
+    let s = 11;
+    const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    const nombres = ['Ana Gómez', 'Carlos Ruiz', 'Diana López', 'Andrés Mejía', 'Laura Torres', 'Juan Pérez', 'Sofía Castro', 'Felipe Rojas', 'Valentina Díaz', 'Mateo Herrera', 'Camila Vargas', 'Santiago Ortiz'];
+    const rutas = [['LA ESMERALDA', '2026-08-30', 'gratis', [0], 10], ['JOROBA DEL CAMELLO', '2026-10-18', 'pagada', [5000, 15000, 30000], 9],
+      ['PICO DE LORO', '2026-11-07', 'pagada', [70000, 100000], 8], ['CUEVA DEL MONO', '2026-11-29', 'pagada', [25000, 45000], 12],
+      ['CASCADA EL ALEMÁN', '2026-12-13', 'pagada', [27000, 35000, 45000], 9]];
+    const out = [];
+    rutas.forEach(([cam, fec, tipo, valores, n]) => {
+      for (let i = 0; i < n; i++) {
+        const pagado = tipo === 'pagada' && rnd() > 0.15;
+        out.push({
+          caminata: cam, fecha: fec, tipo: tipo, nombre: nombres[(i * 5 + cam.length) % nombres.length] + (i >= nombres.length ? ' ' + i : ''),
+          valor: tipo === 'gratis' ? 0 : (rnd() < 0.08 ? 0 : valores[Math.floor(rnd() * valores.length)]),
+          pagado: pagado, transporte: rnd() > 0.6, inscrito: fec.slice(0, 8) + '0' + (1 + Math.floor(rnd() * 8)) + ' 10:00'
+        });
+      }
+    });
+    return out;
+  }
+
   // ── Datos ──────────────────────────────────────────────────────────────
   function datosDemo() {
     let s = 7;
@@ -507,21 +783,26 @@
   async function cargar() {
     if (DEMO) {
       FILAS = datosDemo();
+      REGISTROS = ingresosDemo();
       document.getElementById('aviso-demo').classList.remove('oculto');
     } else {
       try {
         if (!CORREO || !CLAVE) return pedirClave('');
-        const resp = await fetch(API_URL + '?accion=resultadosencuesta' +
-          '&correo=' + encodeURIComponent(CORREO) + '&clave=' + encodeURIComponent(CLAVE));
-        const data = await resp.json();
+        const cred = '&correo=' + encodeURIComponent(CORREO) + '&clave=' + encodeURIComponent(CLAVE);
+        const [data, dataIng] = await Promise.all([
+          fetch(API_URL + '?accion=resultadosencuesta' + cred).then(r => r.json()),
+          fetch(API_URL + '?accion=ingresos' + cred).then(r => r.json())
+        ]);
         if (!data.ok) {
           if (/clave/i.test(data.error || '')) return pedirClave(data.error);
           throw new Error(data.error);
         }
+        if (!dataIng.ok) throw new Error(dataIng.error || 'No se pudieron leer los ingresos');
         document.getElementById('sesion').innerHTML =
           '👤 ' + esc(CORREO) + ' · <a id="btn-salir">Salir</a>';
         document.getElementById('btn-salir').onclick = salir;
         FILAS = data.filas || [];
+        REGISTROS = dataIng.registros || [];
       } catch (err) {
         return mostrarEstado('<div class="icono">⚠️</div>No se pudieron cargar los resultados.<br><small>' + esc(err.message) + '</small>');
       }
@@ -534,7 +815,9 @@
       document.getElementById('comentarios').innerHTML = '<div class="vacio">Todavía no hay respuestas. Puedes ver cómo se verá con <a href="?demo=1">datos de ejemplo</a>.</div>';
     }
     llenarFiltro();
+    llenarFiltroIngresos();
     render();
+    if (TAB === 'ingresos') renderIngresos();
   }
 
   const ICONO_OJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -591,6 +874,15 @@
   }
 
   document.getElementById('f-caminata').addEventListener('change', render);
+  document.getElementById('f-ingresos').addEventListener('change', renderIngresos);
+  document.getElementById('btn-csv').addEventListener('click', descargarCSV);
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', function () {
+    TAB = this.dataset.tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('activo', t === this));
+    document.getElementById('tab-encuestas').classList.toggle('oculto', TAB !== 'encuestas');
+    document.getElementById('tab-ingresos').classList.toggle('oculto', TAB !== 'ingresos');
+    if (TAB === 'ingresos') renderIngresos(); else render();
+  }));
   document.getElementById('btn-recargar').addEventListener('click', cargar);
   document.getElementById('btn-tabla').addEventListener('click', function () {
     const p = document.getElementById('panel-tabla');
