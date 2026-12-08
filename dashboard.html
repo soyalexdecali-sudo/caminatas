@@ -131,6 +131,13 @@
   }
   .tab.activo { background: var(--surface-1); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
   .kpi .val.dinero { font-size: 28px; }
+  .kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 820px) { .kpis-3 { grid-template-columns: minmax(0, 1fr); } }
+  .kpi.destacado { border: 2px solid var(--brand); }
+  .positivo { color: var(--brand); }
+  .negativo { color: #c62828; }
+  td.neg { color: #c62828; }
+  tr.utilidad td { font-weight: 700; border-bottom: 2px solid var(--border); background: #f7f9f7; }
   td.m, th.m { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   tr.grupo td { background: var(--brand-soft); font-weight: 700; color: var(--brand); border-bottom: 1px solid #cfe3d3; }
   tr.subtotal td { font-weight: 700; border-bottom: 2px solid var(--border); }
@@ -239,14 +246,24 @@
       <button class="btn" id="btn-csv">⬇️ Descargar listado (CSV)</button>
     </div>
 
-    <section class="kpis">
+    <section class="kpis kpis-3">
       <div class="kpi">
         <div class="etq" id="ki-total-etq">Ingresos totales a la fecha</div>
         <div class="val dinero" id="ki-total">$0</div>
         <div class="nota" id="ki-total-nota"></div>
       </div>
       <div class="kpi">
-        <div class="etq">Participantes</div>
+        <div class="etq">Costos</div>
+        <div class="val dinero" id="ki-costos">$0</div>
+        <div class="nota" id="ki-costos-nota">Costo por persona × asistentes</div>
+      </div>
+      <div class="kpi destacado">
+        <div class="etq" id="ki-util-etq">Utilidad</div>
+        <div class="val dinero" id="ki-util">$0</div>
+        <div class="nota" id="ki-util-nota">Ingresos − costos</div>
+      </div>
+      <div class="kpi">
+        <div class="etq">Asistentes</div>
         <div class="val" id="ki-part">0</div>
         <div class="nota" id="ki-part-nota"></div>
       </div>
@@ -258,21 +275,31 @@
       <div class="kpi">
         <div class="etq">Pendientes de pago</div>
         <div class="val" id="ki-pend">0</div>
-        <div class="nota">Inscritos en caminatas pagadas sin "Sí" en PAGADA</div>
+        <div class="nota">Inscritos en caminatas pagadas sin "Sí" en PAGADA (no cuentan como asistentes)</div>
       </div>
     </section>
 
     <section class="grid">
       <div class="panel" id="panel-ing-caminata">
-        <h2>Ingresos por caminata</h2>
-        <p class="sub">Valor recaudado · entre paréntesis, personas que pagaron</p>
+        <h2>Ingresos vs. costos por caminata</h2>
+        <p class="sub">Caminatas pagadas, en orden de fecha</p>
+        <div class="leyenda">
+          <span><i style="background:var(--brand)"></i>Ingresos</span>
+          <span><i style="background:#f47230"></i>Costos</span>
+        </div>
         <div class="lienzo" id="lienzo-ing-caminata" style="height:260px;"><canvas id="c-ing-caminata"></canvas></div>
       </div>
 
-      <div class="panel" id="panel-ing-acum">
-        <h2>Ingresos acumulados</h2>
-        <p class="sub">Total recaudado sumando cada caminata en orden de fecha</p>
-        <div class="lienzo" style="height:260px;"><canvas id="c-ing-acum"></canvas></div>
+      <div class="panel" id="panel-ing-util">
+        <h2>Utilidad por caminata</h2>
+        <p class="sub">Ingresos menos costos de cada salida</p>
+        <div class="lienzo" id="lienzo-ing-util" style="height:260px;"><canvas id="c-ing-util"></canvas></div>
+      </div>
+
+      <div class="panel ancho">
+        <h2>📈 Resumen financiero por caminata</h2>
+        <p class="sub">Costos = costo por persona (columna U de Generador de Links) × asistentes</p>
+        <div class="tabla-wrap"><table id="tabla-resumen"></table></div>
       </div>
 
       <div class="panel ancho">
@@ -318,6 +345,7 @@
 
   let FILAS = [];
   let REGISTROS = [];
+  let COSTOS = {};   // 'caminata|fecha' (minúsculas) → { costoPersona, definido }
   let TAB = 'encuestas';
   const graficos = {};
 
@@ -579,6 +607,28 @@
     if (claves.indexOf(previo) >= 0) sel.value = previo;
   }
 
+  const costoDe = k => COSTOS[k.toLowerCase()] || { costoPersona: 0, definido: false };
+
+  /** Resumen financiero por caminata: asistentes, ingresos, costos, utilidad */
+  function resumenPorCaminata(regs) {
+    const g = {};
+    regs.forEach(r => {
+      const k = claveGrupo(r);
+      g[k] = g[k] || { k: k, caminata: r.caminata, fecha: r.fecha, tipo: r.tipo, asistentes: 0, pagaron: 0, ingresos: 0 };
+      if (esParticipante(r)) g[k].asistentes++;
+      if (r.tipo === 'pagada' && r.pagado) { g[k].pagaron++; g[k].ingresos += r.valor; }
+    });
+    return Object.values(g).map(x => {
+      const c = costoDe(x.k);
+      x.costoPersona = c.costoPersona; x.costoDefinido = c.definido;
+      x.costos = c.costoPersona * x.asistentes;
+      x.utilidad = x.ingresos - x.costos;
+      return x;
+    }).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  }
+
+  const COPsig = v => (v < 0 ? '−' : '') + COP(Math.abs(v));
+
   function renderIngresos() {
     const filtro = document.getElementById('f-ingresos').value;
     const regs = filtro ? REGISTROS.filter(r => claveGrupo(r) === filtro) : REGISTROS;
@@ -588,6 +638,9 @@
     const total = pagados.reduce((a, r) => a + r.valor, 0);
     const conValor = pagados.filter(r => r.valor > 0);
     const cortesias = pagados.length - conValor.length;
+    const resumen = resumenPorCaminata(regs);
+    const costosTot = resumen.reduce((a, x) => a + x.costos, 0);
+    const utilTot = total - costosTot;
 
     // KPIs
     document.getElementById('ki-total-etq').textContent = filtro ? 'Ingresos de esta caminata' : 'Ingresos totales a la fecha';
@@ -598,6 +651,20 @@
       ? conValor.length + ' pago' + (conValor.length === 1 ? '' : 's') + ' confirmado' + (conValor.length === 1 ? '' : 's')
       : 'De ' + nPagadas + ' caminata' + (nPagadas === 1 ? '' : 's') + ' pagada' + (nPagadas === 1 ? '' : 's') +
         (futuro > 0 ? ' · incluye ' + COP(futuro) + ' pagados por adelantado' : '');
+
+    document.getElementById('ki-costos').textContent = COP(costosTot);
+    const sinCosto = resumen.filter(x => !x.costoDefinido && x.asistentes > 0).length;
+    document.getElementById('ki-costos-nota').textContent = filtro && resumen[0]
+      ? participantes.length + ' asistentes × ' + COP(resumen[0].costoPersona) + (resumen[0].costoDefinido ? '' : ' (sin costo registrado)')
+      : 'Costo por persona × asistentes' + (sinCosto ? ' · ' + sinCosto + ' caminata(s) sin costo registrado' : '');
+
+    const elU = document.getElementById('ki-util');
+    elU.textContent = COPsig(utilTot);
+    elU.className = 'val dinero ' + (utilTot < 0 ? 'negativo' : 'positivo');
+    document.getElementById('ki-util-etq').textContent = filtro ? 'Utilidad de esta caminata' : 'Utilidad total a la fecha';
+    document.getElementById('ki-util-nota').textContent = total > 0
+      ? 'Ingresos − costos · margen ' + Math.round(utilTot / total * 100) + '%' : 'Ingresos − costos';
+
     document.getElementById('ki-part').textContent = participantes.length;
     const nGratis = participantes.length - pagados.length;
     document.getElementById('ki-part-nota').textContent =
@@ -607,12 +674,9 @@
     document.getElementById('ki-pend').textContent = pendientes.length;
 
     // Gráficos (solo con "Todas")
-    ['panel-ing-caminata', 'panel-ing-acum'].forEach(id => document.getElementById(id).classList.toggle('oculto', !!filtro));
+    ['panel-ing-caminata', 'panel-ing-util'].forEach(id => document.getElementById(id).classList.toggle('oculto', !!filtro));
     if (!filtro) {
-      const g = {};
-      pagados.forEach(r => { const k = claveGrupo(r); g[k] = g[k] || { total: 0, n: 0 }; g[k].total += r.valor; g[k].n++; });
-      const claves = Object.keys(g).sort((a, b) => a.split('|')[1].localeCompare(b.split('|')[1]));
-      const etiquetas = claves.map(k => { const [c, d] = k.split('|'); return c + ' · ' + fechaCorta(d); });
+      const pagas = resumen.filter(x => x.tipo === 'pagada' && x.asistentes > 0);
       const ancho = document.getElementById('lienzo-ing-caminata').clientWidth;
       const maxCar = ancho < 480 ? 12 : 26;
       const partir = t => t.split(' ').reduce((ls, w) => {
@@ -620,16 +684,25 @@
         if (u && (u + ' ' + w).length <= maxCar) ls[ls.length - 1] = u + ' ' + w; else ls.push(w);
         return ls;
       }, []);
-      const etiquetas2 = claves.map(k => { const [c, d] = k.split('|'); return partir(c).concat(fechaCorta(d)); });
-      const valores = claves.map(k => g[k].total);
-      const ns = claves.map(k => g[k].n);
-      document.getElementById('lienzo-ing-caminata').style.height = Math.max(200, claves.length * (document.getElementById('lienzo-ing-caminata').clientWidth < 480 ? 58 : 44) + 50) + 'px';
+      const etiquetas = pagas.map(x => x.caminata + ' · ' + fechaCorta(x.fecha));
+      const etiquetas2 = pagas.map(x => partir(x.caminata).concat(fechaCorta(x.fecha)));
+      const alto = Math.max(220, pagas.length * (ancho < 480 ? 66 : 56) + 50) + 'px';
+
+      // Ingresos vs costos (barras agrupadas)
+      document.getElementById('lienzo-ing-caminata').style.height = alto;
       crear('c-ing-caminata', {
         type: 'bar',
-        data: { labels: etiquetas2, datasets: [{ data: valores, backgroundColor: C('--brand'), borderRadius: 4, borderSkipped: 'start', barThickness: 18 }] },
+        data: {
+          labels: etiquetas2,
+          datasets: [
+            { label: 'Ingresos', data: pagas.map(x => x.ingresos), backgroundColor: C('--brand'), borderRadius: 4, borderSkipped: 'start', barThickness: 14 },
+            { label: 'Costos', data: pagas.map(x => x.costos), backgroundColor: '#f47230', borderRadius: 4, borderSkipped: 'start', barThickness: 14 }
+          ]
+        },
         options: {
           indexAxis: 'y', maintainAspectRatio: false, animation: { duration: 300 },
-          layout: { padding: { right: 100, left: 6 } },
+          layout: { padding: { left: 6, right: 8 } },
+          datasets: { bar: { categoryPercentage: 0.7, barPercentage: 0.9 } },
           scales: {
             x: { min: 0, grid: { color: C('--grid'), drawTicks: false }, border: { display: false },
                  ticks: { padding: 6, maxTicksLimit: 4, maxRotation: 0, callback: v => COPcorto(v) } },
@@ -637,46 +710,80 @@
           },
           plugins: {
             legend: { display: false },
-            etiquetasValor: { formato: (v, i) => COP(v) + ' (' + ns[i] + ')' },
             tooltip: Object.assign({}, tooltipBase, {
-              callbacks: { title: c => etiquetas[c[0].dataIndex], label: c => COP(c.raw) + ' · ' + ns[c.dataIndex] + ' persona(s) pagaron' }
-            })
-          }
-        },
-        plugins: [etiquetasValor]
-      });
-
-      let acum = 0;
-      const acumulado = valores.map(v => (acum += v));
-      crear('c-ing-acum', {
-        type: 'line',
-        data: {
-          labels: claves.map(k => fechaCorta(k.split('|')[1])),
-          datasets: [{
-            data: acumulado, borderColor: C('--brand'), backgroundColor: 'rgba(46,93,63,0.10)', fill: true,
-            borderWidth: 2, tension: 0.25, pointRadius: 4, pointHoverRadius: 6,
-            pointBackgroundColor: C('--brand'), pointBorderColor: C('--surface-1'), pointBorderWidth: 2
-          }]
-        },
-        options: {
-          maintainAspectRatio: false, animation: { duration: 300 },
-          interaction: { mode: 'index', intersect: false },
-          scales: {
-            y: { beginAtZero: true, grid: { color: C('--grid') }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: v => COPcorto(v) } },
-            x: { grid: { display: false }, border: { color: C('--border') } }
-          },
-          plugins: {
-            legend: { display: false },
-            tooltip: Object.assign({}, tooltipBase, {
+              displayColors: true,
               callbacks: {
                 title: c => etiquetas[c[0].dataIndex],
-                label: c => 'Acumulado: ' + COP(c.raw) + '  (+' + COP(valores[c.dataIndex]) + ')'
+                label: c => ' ' + c.dataset.label + ': ' + COP(c.raw),
+                afterBody: c => {
+                  const x = pagas[c[0].dataIndex];
+                  return ['', x.asistentes + ' asistentes × ' + COP(x.costoPersona) + ' de costo', 'Utilidad: ' + COPsig(x.utilidad)];
+                }
               }
             })
           }
         }
       });
+
+      // Utilidad por caminata
+      document.getElementById('lienzo-ing-util').style.height = alto;
+      crear('c-ing-util', {
+        type: 'bar',
+        data: {
+          labels: etiquetas2,
+          datasets: [{
+            data: pagas.map(x => x.utilidad),
+            backgroundColor: pagas.map(x => x.utilidad < 0 ? '#ec4647' : C('--brand')),
+            borderRadius: 4, borderSkipped: 'start', barThickness: 18
+          }]
+        },
+        options: {
+          indexAxis: 'y', maintainAspectRatio: false, animation: { duration: 300 },
+          layout: { padding: { left: 6, right: 92 } },
+          scales: {
+            x: { grid: { color: C('--grid'), drawTicks: false }, border: { display: false },
+                 suggestedMin: 0,
+                 ticks: { padding: 6, maxTicksLimit: 4, maxRotation: 0, callback: v => (v < 0 ? '−' : '') + COPcorto(Math.abs(v)) } },
+            y: ejeY
+          },
+          plugins: {
+            legend: { display: false },
+            etiquetasValor: { formato: v => COPsig(v) },
+            tooltip: Object.assign({}, tooltipBase, {
+              callbacks: {
+                title: c => etiquetas[c[0].dataIndex],
+                label: c => {
+                  const x = pagas[c.dataIndex];
+                  return ['Utilidad: ' + COPsig(x.utilidad), 'Ingresos ' + COP(x.ingresos) + ' − costos ' + COP(x.costos),
+                          x.ingresos ? 'Margen: ' + Math.round(x.utilidad / x.ingresos * 100) + '%' : ''];
+                }
+              }
+            })
+          }
+        },
+        plugins: [etiquetasValor]
+      });
     }
+
+    // Resumen financiero
+    let hr = '<thead><tr><th>Caminata</th><th>Fecha</th><th class="m">Asistentes</th><th class="m">Ingresos</th>' +
+      '<th class="m">Costo/persona</th><th class="m">Costos</th><th class="m">Utilidad</th><th class="m">Margen</th></tr></thead><tbody>';
+    resumen.slice().reverse().forEach(x => {
+      const margen = x.ingresos ? Math.round(x.utilidad / x.ingresos * 100) + '%' : '—';
+      hr += '<tr><td>' + esc(x.caminata) + (x.tipo === 'gratis' ? ' <span class="chip">Gratis</span>' : '') + '</td><td>' + esc(x.fecha) + '</td>' +
+        '<td class="m">' + x.asistentes + '</td><td class="m">' + COP(x.ingresos) + '</td>' +
+        '<td class="m">' + (x.costoDefinido ? COP(x.costoPersona) : '<span class="chip">sin dato</span>') + '</td>' +
+        '<td class="m">' + COP(x.costos) + '</td>' +
+        '<td class="m' + (x.utilidad < 0 ? ' neg' : '') + '"><strong>' + COPsig(x.utilidad) + '</strong></td>' +
+        '<td class="m">' + margen + '</td></tr>';
+    });
+    if (resumen.length > 1) {
+      hr += '<tr class="total"><td colspan="2">TOTAL</td><td class="m">' + participantes.length + '</td><td class="m">' + COP(total) +
+        '</td><td class="m"></td><td class="m">' + COP(costosTot) + '</td><td class="m">' + COPsig(utilTot) + '</td><td class="m">' +
+        (total ? Math.round(utilTot / total * 100) + '%' : '—') + '</td></tr>';
+    }
+    if (!resumen.length) hr += '<tr><td colspan="8" class="vacio">No hay inscripciones.</td></tr>';
+    document.getElementById('tabla-resumen').innerHTML = hr + '</tbody>';
 
     // Listado agrupado por caminata
     const grupos = {};
@@ -705,10 +812,17 @@
           '</td><td>' + esc(r.inscrito.slice(0, 10)) + '</td><td><span class="chip pend">Pendiente</span></td><td class="m">—</td></tr>';
       });
       html += '<tr class="subtotal"><td></td><td colspan="4">Subtotal · ' + part.length + ' participante' + (part.length === 1 ? '' : 's') +
-        (pend.length ? ' · ' + pend.length + ' pendiente' + (pend.length === 1 ? '' : 's') : '') + '</td><td class="m">' + COP(sub) + '</td></tr>';
+        (pend.length ? ' · ' + pend.length + ' pendiente' + (pend.length === 1 ? '' : 's') : '') + ' · Ingresos</td><td class="m">' + COP(sub) + '</td></tr>';
+      const cp = costoDe(k).costoPersona;
+      const cTot = cp * part.length;
+      if (cp > 0 || tipo === 'pagada') {
+        html += '<tr><td></td><td colspan="4">Costos (' + part.length + ' × ' + COP(cp) + ')</td><td class="m neg">−' + COP(cTot) + '</td></tr>';
+        html += '<tr class="utilidad"><td></td><td colspan="4">Utilidad</td><td class="m' + (sub - cTot < 0 ? ' neg' : '') + '">' + COPsig(sub - cTot) + '</td></tr>';
+      }
     });
     if (!claves.length) html += '<tr><td colspan="6" class="vacio">No hay inscripciones.</td></tr>';
-    else if (!filtro) html += '<tr class="total"><td></td><td colspan="4">TOTAL · ' + participantes.length + ' participantes</td><td class="m">' + COP(total) + '</td></tr>';
+    else if (!filtro) html += '<tr class="total"><td></td><td colspan="4">TOTAL · ' + participantes.length + ' asistentes · ingresos ' + COP(total) +
+      ' − costos ' + COP(costosTot) + ' = utilidad</td><td class="m">' + COPsig(utilTot) + '</td></tr>';
     document.getElementById('tabla-ingresos').innerHTML = html + '</tbody>';
   }
 
@@ -784,6 +898,11 @@
     if (DEMO) {
       FILAS = datosDemo();
       REGISTROS = ingresosDemo();
+      COSTOS = { 'joroba del camello|2026-10-18': { costoPersona: 3000, definido: true },
+                 'pico de loro|2026-11-07': { costoPersona: 45000, definido: true },
+                 'cueva del mono|2026-11-29': { costoPersona: 8000, definido: true },
+                 'cascada el alemán|2026-12-13': { costoPersona: 27000, definido: true },
+                 'la esmeralda|2026-08-30': { costoPersona: 0, definido: true } };
       document.getElementById('aviso-demo').classList.remove('oculto');
     } else {
       try {
@@ -803,6 +922,8 @@
         document.getElementById('btn-salir').onclick = salir;
         FILAS = data.filas || [];
         REGISTROS = dataIng.registros || [];
+        COSTOS = {};
+        (dataIng.costos || []).forEach(c => { COSTOS[(c.caminata + '|' + c.fecha).toLowerCase()] = c; });
       } catch (err) {
         return mostrarEstado('<div class="icono">⚠️</div>No se pudieron cargar los resultados.<br><small>' + esc(err.message) + '</small>');
       }
