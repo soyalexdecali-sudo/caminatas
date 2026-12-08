@@ -91,8 +91,36 @@
 
   .estado { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
   .estado .icono { font-size: 42px; }
-  .clave-box { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
-  .clave-box input { padding: 9px 12px; border: 1px solid #cfd8d3; border-radius: 8px; font-size: 14px; }
+  .login {
+    max-width: 360px; margin: 20px auto 0; text-align: left;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 22px 20px;
+  }
+  .login h2 { font-size: 17px; color: var(--brand); margin: 0 0 4px; text-align: center; }
+  .login p  { font-size: 13px; color: var(--text-secondary); margin: 0 0 14px; text-align: center; }
+  .login label { display: block; font-size: 13px; font-weight: 600; color: var(--text-primary); margin: 12px 0 4px; }
+  .login input {
+    width: 100%; padding: 10px 12px; border: 1px solid #cfd8d3; border-radius: 8px;
+    font-size: 15px; font-family: inherit;
+  }
+  .login input:focus { outline: 2px solid var(--brand); border-color: var(--brand); }
+  .campo-clave { position: relative; }
+  .campo-clave input { padding-right: 46px; }
+  .btn-ojo {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 38px; height: 38px; border: none; background: transparent; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; border-radius: 6px;
+    color: var(--text-secondary);
+  }
+  .btn-ojo:hover { color: var(--brand); background: var(--brand-soft); }
+  .btn-ojo svg { width: 20px; height: 20px; }
+  .login .btn-entrar {
+    width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: 8px;
+    background: var(--brand); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .login .btn-entrar:disabled { background: #9db6a5; cursor: default; }
+  .login .error { background: #fdecea; color: #a13a2c; font-size: 13px; padding: 9px 11px; border-radius: 8px; margin-top: 12px; }
+  .sesion { font-size: 12px; color: var(--text-secondary); }
+  .sesion a { color: var(--brand); cursor: pointer; text-decoration: underline; }
   .oculto { display: none !important; }
 </style>
 </head>
@@ -112,6 +140,7 @@
       <button class="btn" id="btn-recargar">🔄 Actualizar</button>
       <span class="espacio"></span>
       <span class="actualizado" id="actualizado"></span>
+      <span class="sesion" id="sesion"></span>
     </div>
 
     <div id="aviso-demo" class="demo oculto">⚠️ Estás viendo <strong>datos de ejemplo</strong> (modo demo). Quita <code>demo=1</code> del enlace para ver las respuestas reales.</div>
@@ -186,8 +215,11 @@
 
   const params = new URLSearchParams(location.search);
   const DEMO   = params.get('demo') === '1';
-  let   CLAVE  = params.get('clave') || '';
-  try { if (!CLAVE) CLAVE = sessionStorage.getItem('clave_dash') || ''; } catch (e) {}
+  let CORREO = '', CLAVE = '';
+  try {
+    CORREO = sessionStorage.getItem('dash_correo') || '';
+    CLAVE  = sessionStorage.getItem('dash_clave')  || '';
+  } catch (e) {}
 
   const css = getComputedStyle(document.body);
   const C = n => css.getPropertyValue(n).trim();
@@ -478,12 +510,17 @@
       document.getElementById('aviso-demo').classList.remove('oculto');
     } else {
       try {
-        const resp = await fetch(API_URL + '?accion=resultadosencuesta&clave=' + encodeURIComponent(CLAVE));
+        if (!CORREO || !CLAVE) return pedirClave('');
+        const resp = await fetch(API_URL + '?accion=resultadosencuesta' +
+          '&correo=' + encodeURIComponent(CORREO) + '&clave=' + encodeURIComponent(CLAVE));
         const data = await resp.json();
         if (!data.ok) {
-          if (/clave/i.test(data.error || '')) return pedirClave(!!CLAVE);
+          if (/clave/i.test(data.error || '')) return pedirClave(data.error);
           throw new Error(data.error);
         }
+        document.getElementById('sesion').innerHTML =
+          '👤 ' + esc(CORREO) + ' · <a id="btn-salir">Salir</a>';
+        document.getElementById('btn-salir').onclick = salir;
         FILAS = data.filas || [];
       } catch (err) {
         return mostrarEstado('<div class="icono">⚠️</div>No se pudieron cargar los resultados.<br><small>' + esc(err.message) + '</small>');
@@ -500,17 +537,57 @@
     render();
   }
 
-  function pedirClave(fallo) {
-    mostrarEstado('<div class="icono">🔒</div>' + (fallo ? 'Clave incorrecta. ' : '') + 'Escribe la clave del dashboard:' +
-      '<div class="clave-box"><input type="password" id="in-clave" placeholder="Clave"><button class="btn activo" id="btn-clave">Entrar</button></div>');
-    const ir = () => {
-      CLAVE = document.getElementById('in-clave').value.trim();
-      try { sessionStorage.setItem('clave_dash', CLAVE); } catch (e) {}
-      mostrarEstado('<div class="icono">⏳</div>Cargando resultados…');
+  const ICONO_OJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const ICONO_OJO_TACHADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+
+  function pedirClave(error) {
+    mostrarEstado(
+      '<form class="login" id="form-login" autocomplete="on">' +
+        '<div style="text-align:center;font-size:36px;">🔒</div>' +
+        '<h2>Acceso al dashboard</h2>' +
+        '<p>Ingresa con tu correo administrativo y tu clave.</p>' +
+        '<label for="in-correo">Correo</label>' +
+        '<input type="email" id="in-correo" autocomplete="username" required value="' + esc(CORREO) + '">' +
+        '<label for="in-clave">Clave</label>' +
+        '<div class="campo-clave">' +
+          '<input type="password" id="in-clave" autocomplete="current-password" required>' +
+          '<button type="button" class="btn-ojo" id="btn-ojo" aria-label="Mostrar clave" title="Mostrar clave">' + ICONO_OJO + '</button>' +
+        '</div>' +
+        '<button type="submit" class="btn-entrar" id="btn-entrar">Entrar</button>' +
+        (error ? '<div class="error">' + esc(error) + '</div>' : '') +
+      '</form>'
+    );
+    const inClave = document.getElementById('in-clave');
+    const btnOjo  = document.getElementById('btn-ojo');
+    btnOjo.onclick = function () {
+      const ver = inClave.type === 'password';
+      inClave.type = ver ? 'text' : 'password';
+      btnOjo.innerHTML = ver ? ICONO_OJO_TACHADO : ICONO_OJO;
+      btnOjo.setAttribute('aria-label', ver ? 'Ocultar clave' : 'Mostrar clave');
+      btnOjo.title = ver ? 'Ocultar clave' : 'Mostrar clave';
+      inClave.focus();
+    };
+    document.getElementById(CORREO ? 'in-clave' : 'in-correo').focus();
+
+    document.getElementById('form-login').onsubmit = function (e) {
+      e.preventDefault();
+      CORREO = document.getElementById('in-correo').value.trim();
+      CLAVE  = inClave.value;
+      if (!CORREO || !CLAVE) return;
+      try {
+        sessionStorage.setItem('dash_correo', CORREO);
+        sessionStorage.setItem('dash_clave', CLAVE);
+      } catch (err) {}
+      const b = document.getElementById('btn-entrar');
+      b.disabled = true; b.textContent = 'Verificando…';
       cargar();
     };
-    document.getElementById('btn-clave').onclick = ir;
-    document.getElementById('in-clave').onkeydown = e => { if (e.key === 'Enter') ir(); };
+  }
+
+  function salir() {
+    try { sessionStorage.removeItem('dash_clave'); } catch (e) {}
+    CLAVE = '';
+    pedirClave('');
   }
 
   document.getElementById('f-caminata').addEventListener('change', render);
