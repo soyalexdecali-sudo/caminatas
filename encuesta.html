@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encuesta de satisfacción – Alex y sus amigos</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f2f5f3;
+    margin: 0;
+    padding: 24px 16px 60px;
+    color: #1f2a24;
+  }
+  .card {
+    max-width: 560px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    padding: 28px 24px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; color: #2e5d3f; }
+  .subtitulo { font-size: 14px; color: #5c6b62; margin: 0 0 18px; font-weight: 600; }
+  .intro {
+    font-size: 14px; line-height: 1.6; color: #3a4a3f;
+    background: #f7f9f7; border: 1px solid #e1e7e3; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 8px;
+  }
+  .intro p { margin: 0 0 8px; }
+  .intro p:last-child { margin-bottom: 0; }
+
+  .pregunta { margin-top: 26px; }
+  .pregunta-titulo { font-size: 15px; font-weight: 700; color: #2e5d3f; margin: 0 0 4px; }
+  .pregunta-texto { font-size: 13.5px; line-height: 1.5; color: #4a564e; margin: 0 0 10px; }
+  .obligatoria::after { content: " *"; color: #c62828; }
+
+  .opcion {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; margin: 6px 0;
+    border: 2px solid #cfd8d3; border-radius: 8px;
+    cursor: pointer; font-size: 14px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .opcion:hover { border-color: #9db6a5; }
+  .opcion input { width: 18px; height: 18px; accent-color: #2e5d3f; flex-shrink: 0; margin: 0; }
+  .opcion .num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #e8f5e9; color: #2e5d3f; font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .opcion.sel { border-color: #2e5d3f; background: #e8f5e9; }
+  .opcion.sel .num { background: #2e5d3f; color: #fff; }
+  .pregunta.error .opcion { border-color: #e6a198; }
+  .pregunta.error .pregunta-titulo { color: #a13a2c; }
+
+  textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid #cfd8d3;
+    border-radius: 8px; font-size: 15px; font-family: inherit; resize: vertical;
+  }
+  textarea:focus { outline: 2px solid #2e5d3f; border-color: #2e5d3f; }
+
+  button {
+    cursor: pointer; border: none; border-radius: 8px;
+    padding: 14px 18px; font-size: 16px; font-weight: 600;
+    background: #2e5d3f; color: #fff; width: 100%; margin-top: 26px;
+  }
+  button:disabled { background: #9db6a5; cursor: default; }
+
+  .aviso { font-size: 13px; padding: 10px 12px; border-radius: 8px; margin-top: 12px; }
+  .aviso-error { background: #fdecea; color: #a13a2c; }
+  .oculto { display: none; }
+  .pantalla-final { text-align: center; padding: 30px 10px; }
+  .pantalla-final .icono { font-size: 54px; margin-bottom: 8px; }
+  .pantalla-final p { font-size: 15px; line-height: 1.6; color: #3a4a3f; }
+  .pie { text-align: center; font-size: 12px; color: #8a978f; margin-top: 22px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <!-- FORMULARIO -->
+    <form id="form-encuesta" novalidate>
+      <h1>Evaluación de Experiencia – Alex y sus amigos</h1>
+      <p class="subtitulo" id="titulo-evento">Caminata</p>
+
+      <div class="intro">
+        <p>¡Hola! Gracias por acompañarnos en esta aventura. Esta breve encuesta tiene como objetivo medir tu nivel de satisfacción con la actividad desarrollada en la ruta reciente.</p>
+        <p>Tus respuestas son <strong>totalmente anónimas</strong>, así que puedes escribir con total tranquilidad y sinceridad. Utilizaremos esta información exclusivamente para evaluar nuestro desempeño como grupo y tomar las acciones correctivas o de mejora que sean necesarias para nuestras próximas salidas. ¡Te tomará menos de un minuto!</p>
+      </div>
+
+      <div id="preguntas"></div>
+
+      <div class="pregunta">
+        <p class="pregunta-titulo">6. Observaciones y sugerencias (Opcional)</p>
+        <p class="pregunta-texto">¿Hay algún comentario adicional, felicitación o aspecto por mejorar que quieras compartirnos sobre esta salida?</p>
+        <textarea id="p6" rows="4" maxlength="2000" placeholder="Escribe aquí tu comentario (opcional)"></textarea>
+      </div>
+
+      <button type="submit" id="btn-enviar">Enviar encuesta</button>
+      <div id="msg"></div>
+    </form>
+
+    <!-- GRACIAS -->
+    <div id="pantalla-gracias" class="oculto pantalla-final">
+      <div class="icono">💚</div>
+      <h1>¡Gracias por tu respuesta!</h1>
+      <p id="msg-gracias">Tu opinión nos ayuda a que cada salida sea mejor. ¡Nos vemos en el próximo sendero! 🥾🌿</p>
+    </div>
+
+    <!-- ENLACE INVÁLIDO -->
+    <div id="pantalla-invalida" class="oculto pantalla-final">
+      <div class="icono">🔗</div>
+      <h1>Enlace incompleto</h1>
+      <p>Este enlace de encuesta no indica la caminata. Pide al organizador el enlace correcto.</p>
+    </div>
+
+    <p class="pie">Alex y sus amigos · Caminatas 🏔️</p>
+  </div>
+
+<script>
+  // URL de la Web App de Apps Script (la misma del formulario de inscripción)
+  const API_URL = 'https://script.google.com/macros/s/AKfycby9NPt5iV1at6NAGQpXirEN3TJQD0fXvMzMGnP70tQTfIK5_poBSqNJnQCQPVHViP6V/exec';
+
+  const params = new URLSearchParams(window.location.search);
+  function limpiarParam(v) {
+    v = String(v || '');
+    for (let i = 0; i < 3 && /%[0-9A-Fa-f]{2}/.test(v); i++) {
+      try { v = decodeURIComponent(v); } catch (e) { break; }
+    }
+    return v.replace(/\s+/g, ' ').trim();
+  }
+  const CAMINATA = limpiarParam(params.get('caminata'));
+  const FECHA    = limpiarParam(params.get('fecha'));
+
+  // ── Preguntas (siempre las mismas para todas las rutas) ────────────────
+  const PREGUNTAS = [
+    {
+      id: 'p1', titulo: '1. Satisfacción general con la experiencia',
+      texto: 'En general, ¿qué tan satisfecho(a) quedaste con la caminata y la experiencia vivida en esta ruta?',
+      opciones: ['Muy insatisfecho(a)', 'Insatisfecho(a)', 'Neutral', 'Satisfecho(a)', 'Muy satisfecho(a)'],
+      numerica: true
+    },
+    {
+      id: 'p2', titulo: '2. Logística, organización y puntualidad',
+      texto: '¿Cómo calificas la organización previa (información entregada, claridad en los puntos de encuentro), la puntualidad y el transporte durante la jornada?',
+      opciones: ['Muy mala', 'Mala', 'Regular', 'Buena', 'Excelente'],
+      numerica: true
+    },
+    {
+      id: 'p3', titulo: '3. Guianza, acompañamiento y seguridad en ruta',
+      texto: '¿Qué tan seguro(a) y acompañado(a) te sentiste por parte del equipo guía (manejo del ritmo del grupo, indicaciones técnicas y apoyo en los tramos difíciles)?',
+      opciones: ['Nada seguro(a) / Muy deficiente', 'Poco seguro(a) / Deficiente', 'Aceptable', 'Seguro(a) / Bueno', 'Totalmente seguro(a) / Excelente'],
+      numerica: true
+    },
+    {
+      id: 'p4', titulo: '4. Relación entre la dificultad esperada y la ruta real',
+      texto: 'Considerando la información previa que recibiste sobre el nivel de exigencia de la caminata, ¿cómo sentiste la dificultad real del recorrido?',
+      opciones: ['Mucho más difícil de lo que esperaba', 'Un poco más difícil de lo que esperaba', 'Acorde a lo que se informó', 'Más fácil de lo que esperaba'],
+      numerica: false
+    },
+    {
+      id: 'p5', titulo: '5. Recomendación (Indicador NPS)',
+      texto: 'De 1 a 5, ¿qué tan probable es que vuelvas a caminar con Alex y sus amigos o nos recomiendes con otras personas?',
+      opciones: ['Nada probable', 'Poco probable', 'Neutral', 'Probable', 'Muy probable'],
+      numerica: true
+    }
+  ];
+
+  function render() {
+    const cont = document.getElementById('preguntas');
+    PREGUNTAS.forEach(function (q) {
+      const div = document.createElement('div');
+      div.className = 'pregunta';
+      div.id = 'bloque-' + q.id;
+
+      const t = document.createElement('p');
+      t.className = 'pregunta-titulo obligatoria';
+      t.textContent = q.titulo;
+      const d = document.createElement('p');
+      d.className = 'pregunta-texto';
+      d.textContent = q.texto;
+      div.appendChild(t);
+      div.appendChild(d);
+
+      q.opciones.forEach(function (op, i) {
+        const label = document.createElement('label');
+        label.className = 'opcion';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = q.id;
+        input.value = q.numerica ? String(i + 1) : op;
+        label.appendChild(input);
+        if (q.numerica) {
+          const n = document.createElement('span');
+          n.className = 'num';
+          n.textContent = String(i + 1);
+          label.appendChild(n);
+        }
+        label.appendChild(document.createTextNode(op));
+        input.addEventListener('change', function () {
+          div.querySelectorAll('.opcion').forEach(function (l) { l.classList.remove('sel'); });
+          label.classList.add('sel');
+          div.classList.remove('error');
+        });
+        div.appendChild(label);
+      });
+      cont.appendChild(div);
+    });
+  }
+
+  // Evita doble envío desde el mismo dispositivo (sin identificar a la persona)
+  const CLAVE_LOCAL = 'encuesta_' + CAMINATA + '_' + FECHA;
+  function yaRespondio() { try { return localStorage.getItem(CLAVE_LOCAL) === '1'; } catch (e) { return false; } }
+  function marcarRespondida() { try { localStorage.setItem(CLAVE_LOCAL, '1'); } catch (e) {} }
+
+  function mostrarGracias(texto) {
+    document.getElementById('form-encuesta').classList.add('oculto');
+    if (texto) document.getElementById('msg-gracias').textContent = texto;
+    document.getElementById('pantalla-gracias').classList.remove('oculto');
+    window.scrollTo(0, 0);
+  }
+
+  // ── Inicio ──────────────────────────────────────────────────────────────
+  if (!CAMINATA || !FECHA) {
+    document.getElementById('form-encuesta').classList.add('oculto');
+    document.getElementById('pantalla-invalida').classList.remove('oculto');
+  } else {
+    document.getElementById('titulo-evento').textContent = '🥾 ' + CAMINATA + ' · ' + FECHA;
+    render();
+    if (yaRespondio()) {
+      mostrarGracias('Ya respondiste esta encuesta desde este dispositivo. ¡Gracias por tu tiempo! 💚');
+    }
+  }
+
+  document.getElementById('form-encuesta').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const msg = document.getElementById('msg');
+    const btn = document.getElementById('btn-enviar');
+    msg.innerHTML = '';
+
+    const respuestas = {};
+    let primeraFaltante = null;
+    PREGUNTAS.forEach(function (q) {
+      const sel = document.querySelector('input[name="' + q.id + '"]:checked');
+      const bloque = document.getElementById('bloque-' + q.id);
+      if (sel) {
+        respuestas[q.id] = sel.value;
+        bloque.classList.remove('error');
+      } else {
+        bloque.classList.add('error');
+        if (!primeraFaltante) primeraFaltante = bloque;
+      }
+    });
+
+    if (primeraFaltante) {
+      msg.innerHTML = '<div class="aviso aviso-error">Por favor responde todas las preguntas marcadas con *.</div>';
+      primeraFaltante.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const datos = Object.assign({
+      accion:   'encuesta',
+      caminata: CAMINATA,
+      fecha:    FECHA,
+      p6:       document.getElementById('p6').value.trim()
+    }, respuestas);
+
+    btn.disabled = true;
+    btn.textContent = 'Enviando…';
+
+    try {
+      // text/plain evita el preflight CORS que Apps Script no responde bien
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(datos)
+      });
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || 'Error desconocido');
+      marcarRespondida();
+      mostrarGracias();
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Enviar encuesta';
+      const div = document.createElement('div');
+      div.className = 'aviso aviso-error';
+      div.textContent = 'No se pudo enviar la encuesta. ' + (err.message || 'Intenta de nuevo.');
+      msg.appendChild(div);
+    }
+  });
+</script>
+</body>
+</html>
