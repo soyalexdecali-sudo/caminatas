@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Grupo WhatsApp – Caminatas</title>
@@ -214,6 +216,7 @@
   var apiUrl   = params.get('api')      || '';
   var caminata = params.get('caminata') || '';
   var fecha    = params.get('fecha')    || '';
+  var k        = params.get('k')        || '';   // v2: token de acceso de la caminata
 
   var app = document.getElementById('app');
 
@@ -234,7 +237,8 @@
   var endpoint = apiUrl
     + '?accion=listagrupo'
     + '&caminata=' + encodeURIComponent(caminata)
-    + '&fecha='    + encodeURIComponent(fecha);
+    + '&fecha='    + encodeURIComponent(fecha)
+    + '&k='        + encodeURIComponent(k);
 
   fetch(endpoint)
     .then(function (r) {
