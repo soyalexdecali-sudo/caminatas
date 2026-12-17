@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registro de caminata</title>
+<script src="config-legal.js"></script>
 <style>
   * { box-sizing: border-box; }
   body {
     font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     background: #f2f5f3;
     margin: 0;
-    padding: 24px 16px 60px;
+    padding: 24px 16px 40px;
     color: #1f2a24;
   }
   .card {
@@ -22,8 +23,11 @@
     box-shadow: 0 2px 10px rgba(0,0,0,0.08);
   }
   h1 { font-size: 20px; margin: 0 0 4px; color: #2e5d3f; }
+  h2.seccion { font-size: 15px; color: #2e5d3f; margin: 22px 0 2px; border-top: 1px solid #e1e7e3; padding-top: 16px; }
   .subtitulo { font-size: 14px; color: #5c6b62; margin: 0 0 20px; }
+  .ayuda { font-size: 12px; color: #6b7a71; margin: 2px 0 0; line-height: 1.45; }
   label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 4px; }
+  .opcional { font-weight: 400; color: #6b7a71; }
   input[type=text], input[type=tel], input[type=email], input[type=date], select, textarea {
     width: 100%; padding: 10px 12px; border: 1px solid #cfd8d3;
     border-radius: 8px; font-size: 15px; background: #fff; font-family: inherit;
@@ -31,12 +35,14 @@
   input:focus, select:focus, textarea:focus { outline: 2px solid #2e5d3f; border-color: #2e5d3f; }
   button {
     cursor: pointer; border: none; border-radius: 8px;
-    padding: 12px 18px; font-size: 15px; font-weight: 600;
+    padding: 12px 18px; font-size: 15px; font-weight: 600; font-family: inherit;
   }
   .btn-primario { background: #2e5d3f; color: #fff; width: 100%; margin-top: 22px; }
   .btn-primario:disabled { background: #9db6a5; cursor: default; }
-  .oculto { display: none; }
-  .aviso { font-size: 13px; padding: 10px 12px; border-radius: 8px; margin-top: 12px; }
+  .btn-secundario { background: #fff; color: #2e5d3f; border: 2px solid #2e5d3f; width: 100%; margin-top: 10px; }
+  .btn-link { background: none; color: #2e5d3f; text-decoration: underline; padding: 8px 0; font-weight: 500; font-size: 13.5px; }
+  .oculto { display: none !important; }
+  .aviso { font-size: 13px; padding: 10px 12px; border-radius: 8px; margin-top: 12px; line-height: 1.5; }
   .aviso-ok { background: #e6f4ea; color: #2e5d3f; }
   .aviso-error { background: #fdecea; color: #a13a2c; }
   .aviso-info { background: #e3f2fd; color: #1565c0; border-left: 3px solid #1976d2; }
@@ -45,155 +51,61 @@
     color: #1b5e20; padding: 14px 16px; border-radius: 6px; margin-top: 16px;
     font-size: 13.5px; line-height: 1.6; text-align: left;
   }
-  .consentimiento {
-    font-size: 12.5px; line-height: 1.5; color: #4a564e;
+  .aviso-privacidad {
+    font-size: 12.5px; line-height: 1.55; color: #3a4a3f;
     background: #f7f9f7; border: 1px solid #e1e7e3; border-radius: 8px;
-    padding: 12px; max-height: 160px; overflow-y: auto; margin-top: 18px;
+    padding: 12px; margin: 14px 0 4px;
   }
-  .fila-check { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
-  .fila-check input { width: auto; margin-top: 3px; flex-shrink: 0; }
-  .fila-check label { margin: 0; font-weight: 500; font-size: 13px; }
+  .fila-check { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; }
+  .fila-check input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; accent-color: #2e5d3f; }
+  .fila-check label { margin: 0; font-weight: 400; font-size: 13px; line-height: 1.5; }
+  .fila-check label strong { font-weight: 700; }
+  .etiqueta-obl { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 8px; background: #2e5d3f; color: #fff; margin-right: 4px; vertical-align: 1px; }
+  .etiqueta-opc { background: #cfd8d3; color: #3a4a3f; }
+  .bloque-menor { background: #fff8e1; border: 1px solid #ffe082; border-radius: 8px; padding: 4px 14px 14px; margin-top: 18px; }
   .pantalla-final { text-align: center; padding: 30px 10px; }
   .cerrado-icono { font-size: 48px; margin-bottom: 8px; }
   .cargando-wrap { text-align: center; padding: 24px 0; color: #5c6b62; font-size: 14px; }
+  a { color: #2e5d3f; }
 
-  /* ── Info de la caminata (imagen/video + descripción) ───── */
-  .info-caminata {
-    margin: 0 0 20px;
-    border-radius: 10px;
-    overflow: hidden;
-    border: 1px solid #e1e7e3;
-    background: #f7f9f7;
-  }
-  .info-caminata img {
-    width: 100%;
-    max-height: none;
-    object-fit: contain;
-    display: block;
-  }
-  .info-caminata-desc {
-    padding: 12px 14px;
-    font-size: 13.5px;
-    line-height: 1.6;
-    color: #3a4a3f;
-    white-space: pre-line;
-  }
-  /* Contenedor responsive para iframes de video (16:9) */
-  .media-embed {
-    position: relative;
-    width: 100%;
-    padding-bottom: 56.25%;
-    height: 0;
-    overflow: hidden;
-    background: #000;
-  }
-  .media-embed iframe,
-  .media-embed video {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    border: none;
-  }
-  /* Aspecto vertical para TikTok / Reels (9:16) */
-  .media-embed-vertical {
-    padding-bottom: 125%;
-    max-height: 580px;
-  }
-  .media-embed-vertical iframe {
-    max-height: 580px;
-  }
-  /* ── Tarjeta de previsualización redes sociales ───── */
-  .media-social-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 20px 18px;
-    text-decoration: none;
-    color: #fff;
-    transition: opacity 0.2s;
-  }
-  .media-social-card:hover { opacity: 0.88; }
-  .media-social-card .card-play {
-    width: 48px; height: 48px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.2);
-    backdrop-filter: blur(4px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    flex-shrink: 0;
-  }
-  .media-social-card .card-info { line-height: 1.5; }
-  .media-social-card .card-title {
-    font-size: 14px; font-weight: 700;
-  }
-  .media-social-card .card-sub {
-    font-size: 12.5px; opacity: 0.85;
-  }
-  .card-tiktok   { background: linear-gradient(135deg, #010101 40%, #25f4ee); }
-  .card-instagram{ background: linear-gradient(135deg, #833ab4, #e6683c, #fcb045); }
-  .card-facebook { background: linear-gradient(135deg, #1877f2, #0a3d91); }
-  .card-generic  { background: linear-gradient(135deg, #2e5d3f, #1a3a26); }
-  /* Thumbnail oEmbed encima de tarjeta */
-  .media-social-thumb {
-    width: 100%;
-    display: block;
-    max-height: 320px;
-    object-fit: cover;
-  }
+  /* Resumen de condiciones antes de inscribirse */
+  .condiciones { border: 1px solid #e1e7e3; border-radius: 10px; padding: 12px 14px; margin: 0 0 18px; font-size: 13.5px; line-height: 1.55; }
+  .condiciones h3 { margin: 0 0 6px; font-size: 14px; color: #2e5d3f; }
+  .condiciones ul { margin: 4px 0 6px; padding-left: 18px; }
+  .condiciones .links-legales { font-size: 12.5px; margin-top: 6px; }
 
-  /* ── Opciones de pago Wompi ─────────────────────────────── */
-  .opcion-pago {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 14px;
-    border: 2px solid #cfd8d3;
-    border-radius: 8px;
-    margin: 8px 0;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-    font-weight: 500;
-    font-size: 14px;
-  }
-  .opcion-pago input[type=radio] {
-    width: auto;
-    flex-shrink: 0;
-    accent-color: #2e5d3f;
-    width: 18px; height: 18px;
-  }
-  .opcion-seleccionada {
-    border-color: #2e5d3f;
-    background: #e8f5e9;
-  }
-  .opcion-precio {
-    margin-left: auto;
-    font-weight: 700;
-    color: #2e5d3f;
-    font-size: 15px;
-    white-space: nowrap;
-  }
+  /* Verificación por código */
+  .codigo-input { font-size: 22px !important; letter-spacing: 8px; text-align: center; }
 
-  /* Botón Wompi (morado corporativo) */
-  .btn-wompi {
-    background: #6c2dc7;
-    color: #fff;
-    width: 100%;
-    margin-top: 18px;
-    padding: 14px;
-    font-size: 16px;
-    border-radius: 8px;
-    border: none;
-    cursor: pointer;
+  /* Info caminata */
+  .info-caminata { margin: 0 0 18px; border-radius: 10px; overflow: hidden; border: 1px solid #e1e7e3; background: #f7f9f7; }
+  .info-caminata img { width: 100%; display: block; object-fit: contain; }
+  .info-caminata-desc { padding: 12px 14px; font-size: 13.5px; line-height: 1.6; color: #3a4a3f; white-space: pre-line; }
+  .media-embed { position: relative; width: 100%; padding-bottom: 56.25%; height: 0; overflow: hidden; background: #000; }
+  .media-embed iframe, .media-embed video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+  .media-embed-vertical { padding-bottom: 125%; }
+  .media-diferido {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; min-height: 180px; padding: 20px; border: none; border-radius: 0;
+    background: linear-gradient(135deg, #2e5d3f, #1a3a26); color: #fff; text-align: center;
   }
-  .btn-wompi:disabled {
-    background: #b0a0cc;
-    cursor: default;
-  }
+  .media-diferido .play { font-size: 34px; }
+  .media-diferido small { font-weight: 400; font-size: 11.5px; opacity: .85; max-width: 320px; }
+  .media-social-card { display: flex; align-items: center; gap: 14px; padding: 20px 18px; text-decoration: none; color: #fff;
+    background: linear-gradient(135deg, #2e5d3f, #1a3a26); }
 
-  /* Ícono de confirmación de pago */
-  .pago-confirmado-icono { font-size: 52px; margin-bottom: 8px; }
+  /* Pago */
+  .opcion-pago { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid #cfd8d3;
+    border-radius: 8px; margin: 8px 0; cursor: pointer; font-weight: 500; font-size: 14px; }
+  .opcion-pago input[type=radio] { flex-shrink: 0; accent-color: #2e5d3f; width: 18px; height: 18px; }
+  .opcion-seleccionada { border-color: #2e5d3f; background: #e8f5e9; }
+  .opcion-precio { margin-left: auto; font-weight: 700; color: #2e5d3f; font-size: 15px; white-space: nowrap; }
+  .btn-wompi { background: #6c2dc7; color: #fff; width: 100%; margin-top: 18px; padding: 14px; font-size: 16px; }
+  .btn-wompi:disabled { background: #b0a0cc; cursor: default; }
+
+  /* Pie legal */
+  .pie-legal { max-width: 520px; margin: 18px auto 0; font-size: 11.5px; color: #6b7a71; text-align: center; line-height: 1.6; }
+  .pie-legal a { color: #4a5a50; }
 </style>
 </head>
 <body>
@@ -202,9 +114,7 @@
     <p class="subtitulo" id="titulo-evento">Cargando...</p>
 
     <!-- CARGANDO -->
-    <div id="paso-cargando" class="cargando-wrap">
-      Verificando disponibilidad&hellip;
-    </div>
+    <div id="paso-cargando" class="cargando-wrap">Verificando disponibilidad&hellip;</div>
 
     <!-- INSCRIPCIONES CERRADAS -->
     <div id="paso-cerrado" class="oculto pantalla-final">
@@ -213,50 +123,107 @@
       <p class="subtitulo" id="msg-cerrado">Esta caminata ha alcanzado su capacidad máxima de participantes.</p>
     </div>
 
-    <!-- PASO 1: buscar por documento -->
+    <!-- PASO 1: información + condiciones + documento -->
     <div id="paso-buscar" class="oculto">
-      <!-- INFO CAMINATA: imagen + descripción (se llena desde CONFIG) -->
       <div id="info-caminata" class="info-caminata oculto"></div>
+
+      <div class="condiciones" id="resumen-condiciones"></div>
+
       <label for="in-documento">Número de documento de identidad *</label>
-      <input type="text" id="in-documento" inputmode="numeric" placeholder="Ej: 121154541">
+      <input type="text" id="in-documento" inputmode="numeric" autocomplete="off" placeholder="Ej: 121154541">
+      <p class="ayuda">Lo usamos para identificar tu inscripción. Por seguridad, nunca mostramos datos guardados sin verificar tu identidad.</p>
       <button class="btn-primario" id="btn-buscar">Continuar</button>
       <div id="msg-buscar"></div>
     </div>
 
+    <!-- PASO 1B: verificación por código -->
+    <div id="paso-verificar" class="oculto">
+      <div class="aviso aviso-info" id="txt-verificar"></div>
+      <button class="btn-primario" id="btn-enviar-codigo">Enviarme el código</button>
+      <div id="bloque-codigo" class="oculto">
+        <label for="in-codigo">Código de 6 dígitos</label>
+        <input type="text" id="in-codigo" class="codigo-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        <button class="btn-primario" id="btn-verificar-codigo">Verificar</button>
+      </div>
+      <button class="btn-link" id="btn-sin-codigo">Prefiero escribir mis datos de nuevo</button>
+      <div id="msg-verificar"></div>
+    </div>
+
     <!-- PASO 2: formulario -->
-    <form id="form-datos" class="oculto">
+    <form id="form-datos" class="oculto" novalidate>
       <div id="msg-encontrado"></div>
 
-      <label for="f-nombre">Nombre y Apellidos *</label>
-      <input type="text" id="f-nombre" required>
+      <div class="aviso-privacidad">
+        <strong>Aviso de privacidad.</strong>
+        <span data-legal="organizador"></span> (<span data-legal="tipoDocumento"></span> <span data-legal="documento"></span>),
+        responsable del tratamiento, usará tus datos para gestionar tu inscripción, el pago, la logística de la caminata,
+        la atención de emergencias y una encuesta de satisfacción. Los datos de salud son <strong>opcionales</strong>.
+        Puedes conocer, actualizar, rectificar o suprimir tus datos y revocar tu autorización escribiendo a
+        <a data-legal-correo></a>. Consulta la <a href="politica-datos.html" target="_blank" rel="noopener">Política de Tratamiento de Datos</a>.
+      </div>
 
-      <label for="f-tipo-doc">Tipo de documento de Identidad *</label>
-      <select id="f-tipo-doc" required>
+      <h2 class="seccion">Tus datos</h2>
+
+      <label for="f-nombre">Nombre y apellidos *</label>
+      <input type="text" id="f-nombre" autocomplete="name">
+
+      <label for="f-tipo-doc">Tipo de documento de identidad *</label>
+      <select id="f-tipo-doc">
         <option value="">Selecciona...</option>
-        <option>Cédula de ciudadania</option>
+        <option>Cédula de ciudadanía</option>
+        <option>Cédula de extranjería</option>
         <option>Pasaporte</option>
-        <option>Cédula de extrangeria</option>
+        <option>Tarjeta de identidad</option>
         <option>Registro civil</option>
-        <option>Tarjeta de Identidad</option>
       </select>
 
-      <label for="f-doc">Número de documento de Identidad *</label>
-      <input type="text" id="f-doc" required readonly>
+      <label for="f-doc">Número de documento de identidad *</label>
+      <input type="text" id="f-doc" readonly>
 
-      <label for="f-nacimiento">Fecha de Nacimiento *</label>
-      <input type="date" id="f-nacimiento" required>
+      <label for="f-nacimiento">Fecha de nacimiento *</label>
+      <input type="date" id="f-nacimiento">
 
       <label for="f-telefono">Teléfono de contacto personal *</label>
-      <input type="tel" id="f-telefono" required>
+      <input type="tel" id="f-telefono" autocomplete="tel">
 
-      <label for="f-correo">Correo electrónico</label>
-      <input type="email" id="f-correo">
+      <label for="f-correo">Correo electrónico <span class="opcional">(recomendado: lo usamos para tu confirmación y para verificar tu identidad)</span></label>
+      <input type="email" id="f-correo" autocomplete="email">
 
-      <label for="f-sangre">Grupo Sanguíneo *</label>
-      <input type="text" id="f-sangre" required placeholder="Ej: O+">
+      <!-- Menores de edad -->
+      <div id="bloque-menor" class="bloque-menor oculto">
+        <h2 class="seccion" style="border:none;padding-top:8px;margin-top:8px;">Datos del padre, madre o representante legal</h2>
+        <p class="ayuda">El participante es menor de edad. Un adulto responsable debe autorizar su participación y acompañarlo durante la caminata.</p>
+        <label for="r-nombre">Nombre del representante *</label>
+        <input type="text" id="r-nombre">
+        <label for="r-doc">Cédula del representante *</label>
+        <input type="text" id="r-doc" inputmode="numeric">
+        <label for="r-parentesco">Parentesco *</label>
+        <select id="r-parentesco">
+          <option value="">Selecciona...</option>
+          <option>Madre</option><option>Padre</option><option>Representante legal / tutor</option>
+        </select>
+        <label for="r-telefono">Teléfono del representante *</label>
+        <input type="tel" id="r-telefono">
+        <label for="r-correo">Correo del representante</label>
+        <input type="email" id="r-correo">
+        <label for="r-acompanante">Adulto que acompañará al menor en la caminata *</label>
+        <input type="text" id="r-acompanante" placeholder="Nombre completo">
+      </div>
 
-      <label for="f-salud">¿Tiene cobertura de salud? Indica sí/no y tu EPS si aplica *</label>
-      <textarea id="f-salud" rows="2" required></textarea>
+      <h2 class="seccion">Información para emergencias <span class="opcional">(opcional)</span></h2>
+      <p class="ayuda">Estos datos son sensibles. No estás obligado(a) a darlos; si los das, solo los verá el guía de la salida para atenderte en una emergencia.</p>
+
+      <label for="f-sangre">Grupo sanguíneo</label>
+      <input type="text" id="f-sangre" placeholder="Ej: O+">
+
+      <label for="f-salud">EPS o cobertura de salud</label>
+      <textarea id="f-salud" rows="2"></textarea>
+
+      <label for="f-alergias">Alergias</label>
+      <textarea id="f-alergias" rows="2" placeholder="Ej: Ninguna / polvo, mariscos..."></textarea>
+
+      <label for="f-medicamentos">Medicamentos que toma actualmente</label>
+      <textarea id="f-medicamentos" rows="2" placeholder="Ej: Ninguno / nombre y dosis..."></textarea>
 
       <label for="f-contacto-nombre">Nombre de un contacto de emergencia</label>
       <input type="text" id="f-contacto-nombre">
@@ -264,60 +231,63 @@
       <label for="f-contacto-telefono">Teléfono del contacto de emergencia</label>
       <input type="tel" id="f-contacto-telefono">
 
-      <label for="f-alergias">¿Sufre de algún tipo de alergia? Indique cuál *</label>
-      <textarea id="f-alergias" rows="2" required placeholder="Ej: Ninguna / Alergia al polvo, mariscos..."></textarea>
-
-      <label for="f-medicamentos">¿Toma algún medicamento actualmente? Diga cuáles *</label>
-      <textarea id="f-medicamentos" rows="2" required placeholder="Ej: No / Nombre del medicamento y dosis..."></textarea>
-
-      <!-- Transporte particular -->
-      <div class="fila-check" style="margin-top: 18px;">
+      <div class="fila-check" style="margin-top:18px;">
         <input type="checkbox" id="f-transporte">
         <label for="f-transporte">¿Requiere transporte particular para esta caminata?</label>
       </div>
 
-      <div class="consentimiento" id="texto-consentimiento"></div>
-      <div class="fila-check">
-        <input type="checkbox" id="f-acepta" required>
-        <label for="f-acepta">He leído y acepto las condiciones anteriores.</label>
-      </div>
+      <h2 class="seccion">Aceptaciones y autorizaciones</h2>
+      <div id="bloque-consentimientos"></div>
 
       <button type="submit" class="btn-primario" id="btn-enviar">Enviar registro</button>
       <div id="msg-enviar"></div>
     </form>
 
-    <!-- PASO 3: selección de pago Wompi -->
+    <!-- PASO 3: pago Wompi -->
     <div id="paso-pago" class="oculto">
-      <div id="aviso-ya-inscrito" class="aviso aviso-info" style="display:none;margin-bottom:14px;">
+      <div id="aviso-ya-inscrito" class="aviso aviso-info oculto" style="margin-bottom:14px;">
         ℹ️ <strong>Ya tienes un registro para esta caminata.</strong> Completa el pago para confirmar tu lugar.
       </div>
       <h2 style="color:#2e5d3f;font-size:17px;margin:0 0 6px;">💳 Selecciona tu opción de pago</h2>
       <p style="font-size:13px;color:#5c6b62;margin:0 0 16px;">
-        Elige la opción que mejor se adapte a lo que necesitas para esta caminata.
+        El valor es el precio total. Antes de pagar revisa la
+        <a href="terminos.html#cancelacion" target="_blank" rel="noopener">política de cancelación y reembolso</a>.
       </p>
       <div id="opciones-pago-lista"></div>
-      <button class="btn-wompi" id="btn-ir-wompi" disabled>
-        💳 Ir a pagar con Wompi
-      </button>
-      <div id="hint-monto-wompi" style="display:none; font-size:12.5px; color:#5c6b62; text-align:center; margin-top:6px; padding:6px 10px; background:#f7f9f7; border-radius:6px; border:1px solid #e1e7e3;"></div>
+      <button class="btn-wompi" id="btn-ir-wompi" disabled>💳 Ir a pagar con Wompi</button>
+      <div id="hint-monto-wompi" class="oculto" style="font-size:12.5px;color:#5c6b62;text-align:center;margin-top:6px;padding:6px 10px;background:#f7f9f7;border-radius:6px;border:1px solid #e1e7e3;"></div>
     </div>
 
-    <!-- PASO 4: confirmación final -->
+    <!-- PASO 4: confirmación -->
     <div id="paso-final" class="oculto pantalla-final">
       <div id="icono-final" style="font-size:48px;margin-bottom:8px;">✅</div>
       <h1 id="titulo-final">¡Listo!</h1>
       <p class="subtitulo" id="msg-final"></p>
-      <div id="msg-pago" class="aviso-pago" style="display:none;"></div>
+      <div id="msg-pago" class="aviso-pago oculto"></div>
     </div>
+  </div>
+
+  <div class="pie-legal">
+    <span data-legal="marca"></span> · <span data-legal="organizador"></span> ·
+    <span data-legal="tipoDocumento"></span> <span data-legal="documento"></span><br>
+    <span data-legal="direccion"></span>, <span data-legal="ciudad"></span> ·
+    Tel. <span data-legal="telefono"></span> · <a data-legal-correo></a>
+    <span data-legal-rnt> · RNT <span data-legal="rnt"></span></span><br>
+    <a href="terminos.html" target="_blank" rel="noopener">Términos y Condiciones</a> ·
+    <a href="politica-datos.html" target="_blank" rel="noopener">Política de Datos</a> ·
+    <a href="pqr.html" target="_blank" rel="noopener">Peticiones, quejas y reclamos</a> ·
+    <a href="https://www.sic.gov.co" target="_blank" rel="noopener">Superintendencia de Industria y Comercio</a>
   </div>
 
 <script>
   // URL de tu Web App de Apps Script (backend).
   const API_URL = 'https://script.google.com/macros/s/AKfycby9NPt5iV1at6NAGQpXirEN3TJQD0fXvMzMGnP70tQTfIK5_poBSqNJnQCQPVHViP6V/exec';
 
-  const params   = new URLSearchParams(window.location.search);
+  const L = window.LEGAL;
+  window.pintarDatosLegales();
 
-  // Limpia parámetros que llegan codificados dos veces (ej: CASCADA%2520EL%2520ALEMÁN)
+  const params = new URLSearchParams(window.location.search);
+
   function limpiarParam(v) {
     v = String(v || '');
     for (let i = 0; i < 3 && /%[0-9A-Fa-f]{2}/.test(v); i++) {
@@ -332,432 +302,423 @@
   const SEGURO   = (params.get('seguro') || 'no').toLowerCase();
   const VALOR    = params.get('valor')   || '';
 
-  document.getElementById('titulo-evento').textContent =
-    CAMINATA + (FECHA ? ' · ' + FECHA : '');
+  // Solo se afirma que hay seguro si el enlace lo indica Y existe póliza configurada.
+  const HAY_SEGURO = SEGURO === 'si' && window.LEGAL_HAY_SEGURO;
 
-  // CONFIG cargado al inicio desde el backend
+  document.getElementById('titulo-evento').textContent = CAMINATA + (FECHA ? ' · ' + FECHA : '');
+
   let CONFIG = { ok: false, formasPago: [], opcionesPago: [], cerrado: false, limite: 0, inscritosCount: 0 };
 
-  // Documento del participante recién registrado (necesario para Wompi)
-  let docRegistrado = '';
+  let docRegistrado  = '';   // documento del participante actual
+  let tokenPago      = '';   // identificador aleatorio de la inscripción (reemplaza la cédula en pagos)
+  let sesionVerificada = ''; // token de sesión tras verificar código (permite actualizar datos guardados)
 
-  // ── Utilidades ─────────────────────────────────────────────────────────────
+  const $ = (id) => document.getElementById(id);
+  const mostrar = (id) => $(id).classList.remove('oculto');
+  const ocultar = (id) => $(id).classList.add('oculto');
+
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-
-  /** Formatea un número en pesos colombianos: $5.000 */
   function formatCOP(n) {
     return '$' + (parseInt(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
-
-  // ── Info de la caminata (imagen/video + descripción) ────────────────────────
-
-  /**
-   * Detecta el tipo de medio y genera el HTML adecuado:
-   *  - Imagen de Google Drive  → <img> con lh3 (fallback a iframe /preview)
-   *  - Video de Google Drive   → iframe /preview (fallback automático)
-   *  - YouTube / Shorts        → iframe embed
-   *  - TikTok                  → iframe embed v2
-   *  - Instagram Reel/Post     → iframe embed
-   *  - Facebook Video          → iframe plugin
-   *  - Video directo (mp4…)    → <video>
-   *  - Otro enlace             → <img> o enlace externo
-   */
-  function renderMedia(url) {
-    // 1. YouTube (watch, embed, shorts, youtu.be)
-    var ytMatch = url.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    if (ytMatch) {
-      return '<div class="media-embed"><iframe src="https://www.youtube.com/embed/' +
-        ytMatch[1] + '?rel=0" allowfullscreen></iframe></div>';
-    }
-
-    // 2. TikTok (cualquier URL: @user/video/ID, corta vm/vt, etc.)
-    if (/tiktok\.com/i.test(url)) {
-      var ttMatch = url.match(/tiktok\.com\/@[^\/]+\/video\/(\d+)/);
-      if (ttMatch) {
-        // URL completa → iframe embed directo
-        return '<div class="media-embed media-embed-vertical"><iframe src="https://www.tiktok.com/embed/v2/' +
-          ttMatch[1] + '" allowfullscreen></iframe></div>';
-      }
-      // URL corta u otro formato → tarjeta con intento oEmbed
-      var ttId = 'tt-' + Date.now();
-      setTimeout(function(){ cargarOEmbed('tiktok', ttId, url); }, 100);
-      return '<div id="' + ttId + '">' +
-        '<a class="media-social-card card-tiktok" href="' + escapeHtml(url) +
-        '" target="_blank" rel="noopener">' +
-        '<span class="card-play">▶</span>' +
-        '<span class="card-info"><span class="card-title">Video en TikTok</span><br>' +
-        '<span class="card-sub">Toca para ver el video</span></span></a></div>';
-    }
-
-    // 3. Instagram (reel, post, tv)
-    var igMatch = url.match(/instagram\.com\/(?:p|reel|tv)\/([a-zA-Z0-9_-]+)/);
-    if (igMatch) {
-      return '<div class="media-embed" style="padding-bottom:125%;max-height:580px;">' +
-        '<iframe src="https://www.instagram.com/p/' + igMatch[1] +
-        '/embed/" allowfullscreen></iframe></div>';
-    }
-    if (/instagram\.com/i.test(url)) {
-      return '<a class="media-social-card card-instagram" href="' + escapeHtml(url) +
-        '" target="_blank" rel="noopener">' +
-        '<span class="card-play">▶</span>' +
-        '<span class="card-info"><span class="card-title">Contenido en Instagram</span><br>' +
-        '<span class="card-sub">Toca para ver en Instagram</span></span></a>';
-    }
-
-    // 4. Facebook Video / Reel / Watch
-    if (/facebook\.com.*(?:video|watch|reel)/i.test(url)) {
-      return '<div class="media-embed"><iframe src="https://www.facebook.com/plugins/video.php?href=' +
-        encodeURIComponent(url) + '&show_text=false" allowfullscreen></iframe></div>';
-    }
-
-    // 5. Google Drive (enlace crudo /file/d/ID/...)
-    //    → iframe /preview: funciona para IMÁGENES y VIDEOS
-    var driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-    if (driveMatch) {
-      return '<div class="media-embed"><iframe src="https://drive.google.com/file/d/' +
-        driveMatch[1] + '/preview" allowfullscreen allow="autoplay"></iframe></div>';
-    }
-
-    // 5b. URL ya convertida a lh3 (compatibilidad con Apps Script anterior)
-    var lh3Match = url.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
-    if (lh3Match) {
-      var fid2 = lh3Match[1];
-      return '<img src="' + escapeHtml(url) +
-        '" alt="' + escapeHtml(CAMINATA) +
-        '" onerror="reemplazarConIframe(this,\'' + fid2 + '\')">';
-    }
-
-    // 6. Video directo (mp4, webm, ogg, mov)
-    if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(url)) {
-      return '<div class="media-embed"><video controls playsinline>' +
-        '<source src="' + escapeHtml(url) + '"></video></div>';
-    }
-
-    // 7. Por defecto → intentar como imagen
-    return '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(CAMINATA) +
-      '" onerror="this.style.display=\'none\'">';
+  async function hashTexto(t) {
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { return ''; }
+  }
+  function aviso(tipo, texto) {
+    return '<div class="aviso aviso-' + tipo + '">' + texto + '</div>';
   }
 
-  /** Reemplaza un <img> que falló por un iframe de preview de Drive (sirve para video). */
+  // ── Medios: los videos de redes se cargan solo cuando la persona da clic ──
+  // (evita enviar cookies y datos de navegación a terceros sin aviso)
+  function diferido(iframeHtml, plataforma, vertical) {
+    const enc = encodeURIComponent(iframeHtml);
+    return '<button type="button" class="media-diferido" data-embed="' + enc + '" data-vertical="' + (vertical ? 1 : 0) + '" onclick="activarEmbed(this)">' +
+      '<span class="play">▶</span><span>Ver video</span>' +
+      '<small>Al reproducirlo se cargará contenido de ' + plataforma + ', que puede usar cookies propias.</small></button>';
+  }
+  function activarEmbed(btn) {
+    const div = document.createElement('div');
+    div.className = 'media-embed' + (btn.dataset.vertical === '1' ? ' media-embed-vertical' : '');
+    div.innerHTML = decodeURIComponent(btn.dataset.embed);
+    btn.parentNode.replaceChild(div, btn);
+  }
+  window.activarEmbed = activarEmbed;
+
+  function renderMedia(url) {
+    const yt = url.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    if (yt) return diferido('<iframe src="https://www.youtube-nocookie.com/embed/' + yt[1] + '?rel=0&autoplay=1" allow="autoplay" allowfullscreen></iframe>', 'YouTube', false);
+
+    if (/tiktok\.com/i.test(url)) {
+      const tt = url.match(/tiktok\.com\/@[^\/]+\/video\/(\d+)/);
+      if (tt) return diferido('<iframe src="https://www.tiktok.com/embed/v2/' + tt[1] + '" allowfullscreen></iframe>', 'TikTok', true);
+      return tarjetaEnlace(url, 'Video en TikTok');
+    }
+    const ig = url.match(/instagram\.com\/(?:p|reel|tv)\/([a-zA-Z0-9_-]+)/);
+    if (ig) return diferido('<iframe src="https://www.instagram.com/p/' + ig[1] + '/embed/" allowfullscreen></iframe>', 'Instagram', true);
+    if (/instagram\.com/i.test(url)) return tarjetaEnlace(url, 'Contenido en Instagram');
+
+    if (/facebook\.com.*(?:video|watch|reel)/i.test(url)) {
+      return diferido('<iframe src="https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(url) + '&show_text=false" allowfullscreen></iframe>', 'Facebook', false);
+    }
+    const drive = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (drive) return '<div class="media-embed"><iframe src="https://drive.google.com/file/d/' + drive[1] + '/preview" allowfullscreen allow="autoplay"></iframe></div>';
+
+    const lh3 = url.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+    if (lh3) return '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(CAMINATA) + '" onerror="reemplazarConIframe(this,\'' + lh3[1] + '\')">';
+
+    if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(url)) {
+      return '<div class="media-embed"><video controls playsinline preload="metadata"><source src="' + escapeHtml(url) + '"></video></div>';
+    }
+    return '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(CAMINATA) + '" onerror="this.style.display=\'none\'">';
+  }
+  function tarjetaEnlace(url, titulo) {
+    return '<a class="media-social-card" href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' +
+      '<span style="font-size:26px;">▶</span><span><strong>' + titulo + '</strong><br><small>Se abre en la red social</small></span></a>';
+  }
   function reemplazarConIframe(img, fileId) {
-    var div = document.createElement('div');
+    const div = document.createElement('div');
     div.className = 'media-embed';
-    var iframe = document.createElement('iframe');
-    iframe.src = 'https://drive.google.com/file/d/' + fileId + '/preview';
-    iframe.allowFullscreen = true;
-    iframe.setAttribute('allow', 'autoplay');
-    div.appendChild(iframe);
+    div.innerHTML = '<iframe src="https://drive.google.com/file/d/' + fileId + '/preview" allowfullscreen allow="autoplay"></iframe>';
     img.parentNode.replaceChild(div, img);
   }
-
-  /**
-   * Intenta cargar un embed enriquecido vía oEmbed (TikTok).
-   * Si obtiene thumbnail, lo muestra encima de la tarjeta.
-   * Si obtiene HTML embed, lo inyecta y carga el script de la plataforma.
-   */
-  function cargarOEmbed(plataforma, containerId, url) {
-    var container = document.getElementById(containerId);
-    if (!container) return;
-
-    var oembedUrl = '';
-    if (plataforma === 'tiktok') {
-      oembedUrl = 'https://www.tiktok.com/oembed?url=' + encodeURIComponent(url);
-    }
-    if (!oembedUrl) return;
-
-    fetch(oembedUrl)
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (!data) return;
-        // Si hay thumbnail, mostrarla encima de la tarjeta
-        if (data.thumbnail_url) {
-          var card = container.querySelector('.media-social-card');
-          if (card) {
-            var img = document.createElement('img');
-            img.src = data.thumbnail_url;
-            img.className = 'media-social-thumb';
-            img.alt = data.title || 'Video';
-            card.insertBefore(img, card.firstChild);
-            card.style.flexDirection = 'column';
-            card.style.padding = '0';
-            // Mover el body de la tarjeta abajo con padding
-            var body = card.querySelector('.card-play');
-            if (body && body.parentNode) {
-              var wrap = document.createElement('div');
-              wrap.style.cssText = 'display:flex;align-items:center;gap:14px;padding:14px 16px;width:100%;';
-              wrap.innerHTML = card.querySelector('.card-play').outerHTML +
-                               card.querySelector('.card-info').outerHTML;
-              card.querySelector('.card-play').remove();
-              card.querySelector('.card-info').remove();
-              card.appendChild(wrap);
-            }
-          }
-        }
-        // Si hay HTML embed, intentar inyectarlo (mejora progresiva)
-        if (data.html && data.thumbnail_url) {
-          // Ya mostramos thumbnail, no reemplazar
-        } else if (data.html) {
-          container.innerHTML = data.html;
-          // Cargar script de embed de la plataforma
-          if (plataforma === 'tiktok' && !document.querySelector('script[src*="tiktok.com/embed.js"]')) {
-            var s = document.createElement('script');
-            s.src = 'https://www.tiktok.com/embed.js';
-            s.async = true;
-            document.body.appendChild(s);
-          }
-        }
-      })
-      .catch(function() {
-        // Fallo silencioso: la tarjeta de fallback ya es visible
-      });
-  }
+  window.reemplazarConIframe = reemplazarConIframe;
 
   function mostrarInfoCaminata() {
-    const divInfo = document.getElementById('info-caminata');
-    const mediaUrl    = CONFIG.imagen      || '';
-    const descripcion = CONFIG.descripcion || '';
-
-    if (!mediaUrl && !descripcion) return; // nada que mostrar
-
+    const div = $('info-caminata');
+    const mediaUrl = CONFIG.imagen || '';
+    const desc     = CONFIG.descripcion || '';
+    if (!mediaUrl && !desc) return;
     let html = '';
-    if (mediaUrl) {
-      html += renderMedia(mediaUrl);
-    }
-    if (descripcion) {
-      html += '<div class="info-caminata-desc">' + escapeHtml(descripcion) + '</div>';
-    }
-    divInfo.innerHTML = html;
-    divInfo.classList.remove('oculto');
+    if (mediaUrl) html += renderMedia(mediaUrl);
+    if (desc) html += '<div class="info-caminata-desc">' + escapeHtml(desc) + '</div>';
+    div.innerHTML = html;
+    div.classList.remove('oculto');
   }
 
-  // ── Consentimiento ─────────────────────────────────────────────────────────
-  function construirConsentimiento() {
-    let parteCosto;
-    if (TIPO === 'pagada') {
-      const montoTexto = VALOR ? (' de $' + VALOR) : '';
-      parteCosto = 'La participación en esta caminata tiene un costo' + montoTexto +
-        ', el cual debe ser cancelado según las indicaciones del organizador. La actividad se ' +
-        'desarrolla en un entorno natural y puede implicar riesgos propios de este tipo de recorridos ' +
-        '(caídas, resbalones, golpes, lesiones, picaduras, condiciones climáticas, dificultades del ' +
-        'terreno u otras situaciones imprevistas). El participante declara haber sido informado de ' +
-        'estos riesgos y participar de forma libre y voluntaria.';
+  // ── Condiciones visibles ANTES de entregar cualquier dato (Ley 1480, arts. 23, 26 y 50) ──
+  function mostrarResumenCondiciones() {
+    const ops = CONFIG.opcionesPago || [];
+    let precio;
+    if (TIPO === 'pagada' && ops.length) {
+      precio = '<ul>' + ops.map(o => '<li>' + escapeHtml(o.descripcion) + ': <strong>' + formatCOP(o.valor) + '</strong></li>').join('') + '</ul>' +
+        '<span class="ayuda">Precio total por persona. Pago en línea con Wompi (tarjeta, PSE, Nequi y otros medios habilitados).</span>';
+    } else if (TIPO === 'pagada') {
+      precio = '<p style="margin:4px 0;">Valor: <strong>' + (VALOR ? formatCOP(VALOR) : 'informado por el organizador') + '</strong> por persona.</p>';
     } else {
-      parteCosto = 'La participación en esta caminata es gratuita, voluntaria y bajo la ' +
-        'responsabilidad de cada participante. La actividad se desarrolla en un entorno natural y ' +
-        'puede implicar riesgos propios de este tipo de recorridos (caídas, resbalones, golpes, ' +
-        'lesiones, picaduras, condiciones climáticas, dificultades del terreno u otras situaciones ' +
-        'imprevistas). El participante declara haber sido informado de estos riesgos y participar de ' +
-        'forma libre y voluntaria.';
+      precio = '<p style="margin:4px 0;">Participación <strong>gratuita</strong>.</p>';
     }
-
-    let parteSeguro;
-    if (SEGURO === 'si') {
-      parteSeguro = 'Esta actividad cuenta con seguro contra accidentes para los participantes ' +
-        'registrados; sin embargo, dicha cobertura no exime a cada persona de evaluar sus propias ' +
-        'condiciones físicas y de salud, ni de tomar las medidas de prevención que considere necesarias.';
+    let seguro;
+    if (HAY_SEGURO) {
+      seguro = 'Incluye póliza de accidentes personales: ' + escapeHtml(L.seguro.aseguradora) +
+        ', póliza N.° ' + escapeHtml(L.seguro.poliza) + (L.seguro.coberturas ? ' (' + escapeHtml(L.seguro.coberturas) + ')' : '') + '.';
     } else {
-      parteSeguro = 'El participante comprende que la actividad no cuenta con seguro individual de ' +
-        'accidentes. Cada persona es responsable de evaluar sus propias condiciones y tomar las ' +
-        'medidas de prevención que considere necesarias.';
+      seguro = 'Esta salida <strong>no incluye</strong> seguro de accidentes para participantes. Te recomendamos contar con tu afiliación a salud vigente.';
     }
-
-    const cierre = 'Quien invita o acompaña a otro participante no asume responsabilidad por las ' +
-      'decisiones, condiciones físicas, comportamiento, seguridad o eventuales accidentes de esa ' +
-      'persona por el solo hecho de invitarla o acompañarla. El participante se compromete a actuar ' +
-      'de forma responsable y a seguir las instrucciones de los organizadores.';
-
-    const autorizacionImagen = 'Adicionalmente, el participante autoriza expresamente el uso de ' +
-      'fotografías y/o videos en los que aparezca, tomados durante esta actividad, exclusivamente ' +
-      'para fines de registro y publicidad de las caminatas del grupo.';
-
-    document.getElementById('texto-consentimiento').innerHTML =
-      '<strong>Consentimiento y responsabilidad del participante.</strong> ' +
-      parteCosto + ' ' + parteSeguro + ' ' + cierre + ' ' + autorizacionImagen;
+    const cancel = TIPO === 'pagada'
+      ? '<p style="margin:6px 0 0;">Cancelación: si te retractas dentro de los 5 días hábiles siguientes al pago y la caminata no ha iniciado, se devuelve el 100%. ' +
+        'Después, si cancelas hasta ' + L.horasCancelacionConReembolso + ' horas antes, se devuelve lo pagado menos un ' + L.porcentajeGastos +
+        '% de gastos administrativos; luego de ese plazo no hay reembolso, pero puedes ceder tu cupo. Si el organizador cancela, se devuelve el 100% o se reprograma, a tu elección.</p>'
+      : '';
+    $('resumen-condiciones').innerHTML =
+      '<h3>Antes de inscribirte</h3>' + precio +
+      '<p style="margin:6px 0 0;">' + seguro + '</p>' + cancel +
+      '<p style="margin:6px 0 0;">Actividad en entorno natural con riesgos propios (caídas, clima, terreno). Revisa nivel de dificultad y requisitos en la descripción.</p>' +
+      '<div class="links-legales"><a href="terminos.html" target="_blank" rel="noopener">Términos y Condiciones</a> · ' +
+      '<a href="politica-datos.html" target="_blank" rel="noopener">Política de Datos</a></div>';
   }
 
-  construirConsentimiento();
+  // ── Bloque de consentimientos granular (clickwrap) ──────────────────────────
+  function construirConsentimientos() {
+    const org = escapeHtml(L.organizador) + ' (' + escapeHtml(L.tipoDocumento) + ' ' + escapeHtml(L.documento) + ')';
+    const obl = '<span class="etiqueta-obl">Obligatoria</span>';
+    const opc = '<span class="etiqueta-obl etiqueta-opc">Opcional</span>';
+    const costo = TIPO === 'pagada'
+      ? 'incluido el precio informado, la forma de pago y la política de cancelación, reembolso y retracto (con el descuento del ' + escapeHtml(L.porcentajeGastos) + '% por gastos administrativos cuando cancelo por mi cuenta fuera del retracto)'
+      : 'incluida la política de cancelación';
+    const seguroTxt = HAY_SEGURO
+      ? 'Sé que la salida cuenta con la póliza de accidentes informada, con sus coberturas y exclusiones.'
+      : 'Sé que la salida no incluye seguro de accidentes para participantes.';
 
-  // ── iniciar ────────────────────────────────────────────────────────────────
+    $('bloque-consentimientos').innerHTML =
+      fila('c-terminos', obl + ' He leído y acepto los <a href="terminos.html" target="_blank" rel="noopener">Términos y Condiciones</a> versión ' +
+        escapeHtml(L.versionTerminos) + ' de ' + org + ', ' + costo + '. Conozco que la caminata se realiza en un entorno natural con riesgos propios ' +
+        '(caídas, resbalones, lesiones, picaduras, clima y terreno), declaro que mis condiciones físicas y de salud me permiten participar y me ' +
+        'comprometo a seguir las instrucciones del guía. ' + seguroTxt) +
+      fila('c-datos', obl + ' Autorizo de manera previa, expresa e informada a ' + org + ', como Responsable, para tratar mis datos de identificación ' +
+        'y contacto con el fin de gestionar mi inscripción y pago, la logística de la caminata, la atención de emergencias y el envío de una encuesta ' +
+        'de satisfacción, según su <a href="politica-datos.html" target="_blank" rel="noopener">Política de Tratamiento de Datos</a>. Sé que los datos se ' +
+        'alojan en servicios de Google y que los pagos los procesa Wompi, como encargados, y que puedo conocer, actualizar, rectificar y suprimir mis datos ' +
+        'y revocar esta autorización escribiendo a ' + escapeHtml(L.correo) + '.') +
+      fila('c-sensibles', '<span class="etiqueta-obl etiqueta-opc">Si diste datos de salud</span> Autorizo de forma <strong>explícita</strong> el tratamiento de los ' +
+        'datos de salud que suministré (grupo sanguíneo, EPS, alergias y medicamentos) con la única finalidad de atenderme en una emergencia durante la caminata. ' +
+        'Entiendo que son datos sensibles, que no estoy obligado(a) a darlos y que solo los verá el guía responsable de la salida.') +
+      fila('c-tercero', '<span class="etiqueta-obl etiqueta-opc">Si diste un contacto</span> Declaro que la persona que indiqué como contacto de emergencia me ' +
+        'autorizó a entregar su nombre y teléfono, que solo se usarán para avisarle en caso de emergencia.') +
+      '<div id="fila-representante" class="oculto">' +
+      fila('c-representante', obl + ' Como padre, madre o representante legal del menor inscrito, autorizo su participación y el tratamiento de sus datos, ' +
+        'incluidos los sensibles, en los términos anteriores, y me comprometo a que asista acompañado por el adulto responsable indicado.') +
+      '</div>' +
+      fila('c-imagen', opc + ' Autorizo el uso de fotografías y videos en los que aparezca, tomados durante la actividad, para publicarlos en las redes y ' +
+        'materiales del grupo. Puedo retirar esta autorización cuando quiera.') +
+      fila('c-comunicaciones', opc + ' Acepto recibir información de próximas caminatas y saludos de cumpleaños por correo y WhatsApp, en horarios permitidos. ' +
+        'Puedo darme de baja cuando quiera.');
+  }
+  function fila(id, texto) {
+    return '<div class="fila-check"><input type="checkbox" id="' + id + '"><label for="' + id + '">' + texto + '</label></div>';
+  }
+
+  // ── Menores de edad ──────────────────────────────────────────────────────────
+  function edadEnFecha(nacimiento, referencia) {
+    if (!nacimiento) return null;
+    const n = new Date(nacimiento + 'T00:00:00');
+    const r = referencia ? new Date(referencia + 'T00:00:00') : new Date();
+    let e = r.getFullYear() - n.getFullYear();
+    const m = r.getMonth() - n.getMonth();
+    if (m < 0 || (m === 0 && r.getDate() < n.getDate())) e--;
+    return e;
+  }
+  function esMenor() {
+    const tipo = $('f-tipo-doc').value;
+    if (tipo === 'Tarjeta de identidad' || tipo === 'Registro civil') return true;
+    const e = edadEnFecha($('f-nacimiento').value, FECHA);
+    return e !== null && e < 18;
+  }
+  function actualizarBloqueMenor() {
+    const menor = esMenor();
+    $('bloque-menor').classList.toggle('oculto', !menor);
+    $('fila-representante').classList.toggle('oculto', !menor);
+  }
+
+  // ── Inicio ──────────────────────────────────────────────────────────────────
   async function iniciar() {
-    // ¿Regresa del pago Wompi?
-    if (params.get('wompi_pago') === '1') {
-      await manejarRetornoWompi();
-      return;
-    }
+    if (params.get('wompi_pago') === '1') { await manejarRetornoWompi(); return; }
 
-    // ── Verificar si la fecha de la caminata ya pasó o es hoy ─────────────────
     if (FECHA) {
-      const hoy = new Date();
-      hoy.setHours(0, 0, 0, 0);
-      const fechaCaminata = new Date(FECHA + 'T00:00:00');
-      if (fechaCaminata <= hoy) {
-        document.getElementById('paso-cargando').classList.add('oculto');
-        document.getElementById('msg-cerrado').textContent =
-          'Las inscripciones para la caminata ' + CAMINATA + ' ya están cerradas. ¡Hasta la próxima aventura! 🏔️';
-        document.getElementById('paso-cerrado').classList.remove('oculto');
+      const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      if (new Date(FECHA + 'T00:00:00') <= hoy) {
+        ocultar('paso-cargando');
+        $('msg-cerrado').textContent = 'Las inscripciones para la caminata ' + CAMINATA + ' ya están cerradas. ¡Hasta la próxima aventura! 🏔️';
+        mostrar('paso-cerrado');
         return;
       }
     }
-
     try {
-      const resp = await fetch(
-        API_URL +
-        '?accion=config' +
-        '&caminata=' + encodeURIComponent(CAMINATA) +
-        '&fecha='    + encodeURIComponent(FECHA)
-      );
+      const resp = await fetch(API_URL + '?accion=config&caminata=' + encodeURIComponent(CAMINATA) + '&fecha=' + encodeURIComponent(FECHA));
       CONFIG = await resp.json();
     } catch (e) {
       CONFIG = { ok: false, formasPago: [], opcionesPago: [], cerrado: false };
     }
-
-    document.getElementById('paso-cargando').classList.add('oculto');
-
-    // Mostrar imagen y descripción de la caminata (si las hay)
+    ocultar('paso-cargando');
     mostrarInfoCaminata();
 
     if (CONFIG.cerrado) {
-      const msgCerrado = document.getElementById('msg-cerrado');
-      if (CONFIG.limite > 0) {
-        msgCerrado.textContent =
-          'Esta caminata ya alcanzó su cupo máximo de ' + CONFIG.limite +
-          ' participantes. ¡Gracias por tu interés!';
-      }
-      document.getElementById('paso-cerrado').classList.remove('oculto');
+      if (CONFIG.limite > 0) $('msg-cerrado').textContent = 'Esta caminata ya alcanzó su cupo máximo de ' + CONFIG.limite + ' participantes. ¡Gracias por tu interés!';
+      mostrar('paso-cerrado');
     } else {
-      document.getElementById('paso-buscar').classList.remove('oculto');
+      mostrarResumenCondiciones();
+      construirConsentimientos();
+      mostrar('paso-buscar');
     }
   }
 
-  // ── Paso 1 – búsqueda por documento ───────────────────────────────────────
-  const elBuscar         = document.getElementById('btn-buscar');
-  const elDocBusqueda    = document.getElementById('in-documento');
-  const elMsgBuscar      = document.getElementById('msg-buscar');
-  const elPasoBuscar     = document.getElementById('paso-buscar');
-  const elForm           = document.getElementById('form-datos');
-  const elMsgEncontrado  = document.getElementById('msg-encontrado');
-  const elPasoFinal      = document.getElementById('paso-final');
-
-  elBuscar.addEventListener('click', async function () {
-    const doc = elDocBusqueda.value.trim();
-    if (!doc) {
-      elMsgBuscar.innerHTML = '<div class="aviso aviso-error">Escribe tu número de documento.</div>';
-      return;
-    }
-    elBuscar.disabled = true;
-    elMsgBuscar.innerHTML = 'Buscando...';
-
+  // ── Paso 1: búsqueda (sin devolver datos personales) ────────────────────────
+  $('btn-buscar').addEventListener('click', async function () {
+    const doc = $('in-documento').value.replace(/\s+/g, '').trim();
+    if (!doc) { $('msg-buscar').innerHTML = aviso('error', 'Escribe tu número de documento.'); return; }
+    this.disabled = true;
+    $('msg-buscar').innerHTML = 'Buscando...';
     try {
-      const resp = await fetch(
-        API_URL + '?accion=buscar&documento=' + encodeURIComponent(doc) +
-        '&caminata=' + encodeURIComponent(CAMINATA) +
-        '&fecha='    + encodeURIComponent(FECHA)
-      );
+      const resp = await fetch(API_URL + '?accion=buscar&documento=' + encodeURIComponent(doc));
       const data = await resp.json();
-      elBuscar.disabled = false;
-      elMsgBuscar.innerHTML = '';
-
-      if (data.yaInscrito) {
-        // Persona ya inscrita en esta caminata
-        docRegistrado = doc;
-        elPasoBuscar.classList.add('oculto');
-        if (data.yaPago) {
-          // Inscrita y pagada → pantalla de confirmación
-          document.getElementById('icono-final').textContent = '🎉';
-          document.getElementById('titulo-final').textContent = '¡Ya confirmado!';
-          document.getElementById('msg-final').textContent =
-            'Tu inscripción y pago para ' + CAMINATA + ' ya están registrados. ¡Nos vemos en la caminata!';
-          document.getElementById('msg-pago').style.display = 'none';
-          elPasoFinal.classList.remove('oculto');
-        } else if (CONFIG.opcionesPago && CONFIG.opcionesPago.length > 0) {
-          // Inscrita sin pagar, caminata pagada → paso de pago con aviso
-          document.getElementById('aviso-ya-inscrito').style.display = 'block';
-          renderizarOpcionesPago();
-          document.getElementById('paso-pago').classList.remove('oculto');
-        } else {
-          // Inscrita, caminata gratuita → pantalla final
-          document.getElementById('icono-final').textContent = '✅';
-          document.getElementById('titulo-final').textContent = '¡Ya estás inscrito!';
-          document.getElementById('msg-final').textContent =
-            'Tu inscripción para ' + CAMINATA + ' ya estaba registrada. ¡Nos vemos en la caminata!';
-          document.getElementById('msg-pago').style.display = 'none';
-          elPasoFinal.classList.remove('oculto');
-        }
+      this.disabled = false;
+      $('msg-buscar').innerHTML = '';
+      docRegistrado = doc;
+      ocultar('paso-buscar');
+      if (data.existe && data.correoMask) {
+        $('txt-verificar').innerHTML = 'Ya tenemos datos asociados a este documento. Para protegerlos, te enviaremos un código de 6 dígitos a <strong>' +
+          escapeHtml(data.correoMask) + '</strong>. Con él podrás ver y actualizar tu información.';
+        mostrar('paso-verificar');
+      } else if (data.existe) {
+        mostrarFormulario(doc, null, 'Por seguridad, escribe de nuevo tus datos. No tenemos un correo registrado para verificar tu identidad.');
       } else {
-        mostrarFormulario(doc, data.caminante);
+        mostrarFormulario(doc, null, 'Es tu primer registro. Completa tus datos.');
       }
     } catch (err) {
-      elBuscar.disabled = false;
-      elMsgBuscar.innerHTML = '<div class="aviso aviso-error">Ocurrió un error buscando tus datos. Intenta de nuevo.</div>';
+      this.disabled = false;
+      $('msg-buscar').innerHTML = aviso('error', 'Ocurrió un error buscando tus datos. Intenta de nuevo.');
     }
   });
 
-  function mostrarFormulario(doc, caminante) {
-    document.getElementById('f-doc').value = doc;
-
-    if (caminante) {
-      elMsgEncontrado.innerHTML = '<div class="aviso aviso-ok">Encontramos tus datos de una caminata anterior. Revisa y corrige lo que haya cambiado.</div>';
-      document.getElementById('f-nombre').value           = caminante.nombre           || '';
-      document.getElementById('f-tipo-doc').value         = caminante.tipoDocumento    || '';
-      document.getElementById('f-nacimiento').value       = caminante.fechaNacimiento  || '';
-      document.getElementById('f-telefono').value         = caminante.telefono         || '';
-      document.getElementById('f-correo').value           = caminante.correo           || '';
-      document.getElementById('f-sangre').value           = caminante.grupoSanguineo   || '';
-      document.getElementById('f-salud').value            = caminante.salud            || '';
-      document.getElementById('f-contacto-nombre').value  = caminante.contactoNombre   || '';
-      document.getElementById('f-contacto-telefono').value= caminante.contactoTelefono || '';
-      document.getElementById('f-alergias').value         = caminante.alergias         || '';
-      document.getElementById('f-medicamentos').value     = caminante.medicamentos     || '';
-    } else {
-      elMsgEncontrado.innerHTML = '<div class="aviso aviso-ok">Es tu primer registro. Completa tus datos.</div>';
+  // ── Paso 1B: verificación por código ────────────────────────────────────────
+  $('btn-enviar-codigo').addEventListener('click', async function () {
+    this.disabled = true;
+    $('msg-verificar').innerHTML = 'Enviando...';
+    try {
+      const resp = await fetch(API_URL + '?accion=enviarcodigo&documento=' + encodeURIComponent(docRegistrado));
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || 'No se pudo enviar el código.');
+      $('msg-verificar').innerHTML = aviso('ok', 'Te enviamos el código. Revisa tu correo (también la carpeta de spam). Vence en 10 minutos.');
+      mostrar('bloque-codigo');
+      this.textContent = 'Reenviar código';
+      setTimeout(() => { this.disabled = false; }, 60000);
+    } catch (e) {
+      this.disabled = false;
+      $('msg-verificar').innerHTML = aviso('error', escapeHtml(e.message));
     }
+  });
 
-    elPasoBuscar.classList.add('oculto');
-    elForm.classList.remove('oculto');
+  $('btn-verificar-codigo').addEventListener('click', async function () {
+    const codigo = $('in-codigo').value.trim();
+    if (!/^\d{6}$/.test(codigo)) { $('msg-verificar').innerHTML = aviso('error', 'Escribe los 6 dígitos del código.'); return; }
+    this.disabled = true;
+    try {
+      const resp = await fetch(API_URL + '?accion=verificarcodigo&documento=' + encodeURIComponent(docRegistrado) +
+        '&codigo=' + encodeURIComponent(codigo) + '&caminata=' + encodeURIComponent(CAMINATA) + '&fecha=' + encodeURIComponent(FECHA));
+      const data = await resp.json();
+      this.disabled = false;
+      if (!data.ok) { $('msg-verificar').innerHTML = aviso('error', escapeHtml(data.error || 'Código incorrecto.')); return; }
+      sesionVerificada = data.sesion || '';
+      ocultar('paso-verificar');
+      if (data.yaInscrito) { manejarYaInscrito(data); return; }
+      mostrarFormulario(docRegistrado, data.caminante, 'Identidad verificada. Revisa tus datos y corrige lo que haya cambiado.');
+    } catch (e) {
+      this.disabled = false;
+      $('msg-verificar').innerHTML = aviso('error', 'Error verificando el código. Intenta de nuevo.');
+    }
+  });
+
+  $('btn-sin-codigo').addEventListener('click', function () {
+    ocultar('paso-verificar');
+    mostrarFormulario(docRegistrado, null, 'Escribe tus datos. Si ya estabas registrado(a), tus datos guardados no se modifican sin verificar tu identidad.');
+  });
+
+  function manejarYaInscrito(data) {
+    if (data.tokenPago) tokenPago = data.tokenPago;
+    if (data.yaPago) {
+      final('🎉', '¡Ya confirmado!', 'Tu inscripción y pago para ' + CAMINATA + ' ya están registrados. ¡Nos vemos en la caminata!');
+    } else if (CONFIG.opcionesPago && CONFIG.opcionesPago.length > 0 && tokenPago) {
+      mostrar('aviso-ya-inscrito');
+      renderizarOpcionesPago();
+      mostrar('paso-pago');
+    } else {
+      final('✅', '¡Ya estás inscrito!', 'Tu inscripción para ' + CAMINATA + ' ya estaba registrada. ¡Nos vemos en la caminata!');
+    }
   }
 
-  // ── Paso 2 – envío del formulario ──────────────────────────────────────────
-  elForm.addEventListener('submit', async function (e) {
-    e.preventDefault();
-    const btnEnviar = document.getElementById('btn-enviar');
-    const msgEnviar = document.getElementById('msg-enviar');
+  function mostrarFormulario(doc, c, mensaje) {
+    $('f-doc').value = doc;
+    $('msg-encontrado').innerHTML = aviso('ok', escapeHtml(mensaje));
+    if (c) {
+      $('f-nombre').value            = c.nombre || '';
+      $('f-tipo-doc').value          = normalizarTipoDoc(c.tipoDocumento);
+      $('f-nacimiento').value        = c.fechaNacimiento || '';
+      $('f-telefono').value          = c.telefono || '';
+      $('f-correo').value            = c.correo || '';
+      $('f-sangre').value            = c.grupoSanguineo || '';
+      $('f-salud').value             = c.salud || '';
+      $('f-contacto-nombre').value   = c.contactoNombre || '';
+      $('f-contacto-telefono').value = c.contactoTelefono || '';
+      $('f-alergias').value          = c.alergias || '';
+      $('f-medicamentos').value      = c.medicamentos || '';
+    }
+    actualizarBloqueMenor();
+    mostrar('form-datos');
+  }
+  function normalizarTipoDoc(v) {
+    const s = String(v || '').toLowerCase();
+    if (s.includes('ciudad')) return 'Cédula de ciudadanía';
+    if (s.includes('extran')) return 'Cédula de extranjería';
+    if (s.includes('pasap')) return 'Pasaporte';
+    if (s.includes('tarjeta')) return 'Tarjeta de identidad';
+    if (s.includes('registro')) return 'Registro civil';
+    return '';
+  }
+  $('f-tipo-doc').addEventListener('change', actualizarBloqueMenor);
+  $('f-nacimiento').addEventListener('change', actualizarBloqueMenor);
 
+  // ── Paso 2: envío ───────────────────────────────────────────────────────────
+  function v(id) { return $(id).value.trim(); }
+
+  function validar() {
+    const req = [['f-nombre', 'tu nombre'], ['f-tipo-doc', 'el tipo de documento'], ['f-nacimiento', 'tu fecha de nacimiento'], ['f-telefono', 'tu teléfono']];
+    for (const [id, nombre] of req) if (!v(id)) return 'Falta ' + nombre + '.';
+    const correo = v('f-correo');
+    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return 'El correo no parece válido.';
+
+    if (esMenor()) {
+      const r = [['r-nombre', 'el nombre del representante'], ['r-doc', 'la cédula del representante'], ['r-parentesco', 'el parentesco'],
+                 ['r-telefono', 'el teléfono del representante'], ['r-acompanante', 'el adulto que acompañará al menor']];
+      for (const [id, nombre] of r) if (!v(id)) return 'Falta ' + nombre + '.';
+      if (!$('c-representante').checked) return 'El representante legal debe autorizar la participación del menor.';
+    }
+    if (!$('c-terminos').checked) return 'Debes aceptar los Términos y Condiciones.';
+    if (!$('c-datos').checked) return 'Debes autorizar el tratamiento de tus datos personales para inscribirte.';
+    const salud = ['f-sangre', 'f-salud', 'f-alergias', 'f-medicamentos'].some(id => v(id));
+    if (salud && !$('c-sensibles').checked) return 'Autoriza el uso de tus datos de salud o deja esos campos vacíos.';
+    if ((v('f-contacto-nombre') || v('f-contacto-telefono')) && !$('c-tercero').checked) return 'Confirma que tu contacto de emergencia te autorizó a dar sus datos.';
+    return '';
+  }
+
+  $('form-datos').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = $('btn-enviar');
+    const msg = $('msg-enviar');
+    const error = validar();
+    if (error) { msg.innerHTML = aviso('error', escapeHtml(error)); return; }
+
+    const menor = esMenor();
+    const textoLegal = $('bloque-consentimientos').innerText;
     const datos = {
-      numeroDocumento:    document.getElementById('f-doc').value.trim(),
-      tipoDocumento:      document.getElementById('f-tipo-doc').value,
-      nombre:             document.getElementById('f-nombre').value.trim(),
-      fechaNacimiento:    document.getElementById('f-nacimiento').value,
-      telefono:           document.getElementById('f-telefono').value.trim(),
-      correo:             document.getElementById('f-correo').value.trim(),
-      grupoSanguineo:     document.getElementById('f-sangre').value.trim(),
-      salud:              document.getElementById('f-salud').value.trim(),
-      contactoNombre:     document.getElementById('f-contacto-nombre').value.trim(),
-      contactoTelefono:   document.getElementById('f-contacto-telefono').value.trim(),
-      alergias:           document.getElementById('f-alergias').value.trim(),
-      medicamentos:       document.getElementById('f-medicamentos').value.trim(),
-      requiereTransporte: document.getElementById('f-transporte').checked,
-      aceptaConsentimiento: document.getElementById('f-acepta').checked,
-      caminata: CAMINATA,
-      fecha:    FECHA,
-      tipo:     TIPO,
-      seguro:   SEGURO,
-      valor:    VALOR
+      numeroDocumento:  v('f-doc'),
+      tipoDocumento:    $('f-tipo-doc').value,
+      nombre:           v('f-nombre'),
+      fechaNacimiento:  $('f-nacimiento').value,
+      telefono:         v('f-telefono'),
+      correo:           v('f-correo'),
+      grupoSanguineo:   v('f-sangre'),
+      salud:            v('f-salud'),
+      contactoNombre:   v('f-contacto-nombre'),
+      contactoTelefono: v('f-contacto-telefono'),
+      alergias:         v('f-alergias'),
+      medicamentos:     v('f-medicamentos'),
+      requiereTransporte: $('f-transporte').checked,
+      aceptaConsentimiento: $('c-terminos').checked && $('c-datos').checked,
+      caminata: CAMINATA, fecha: FECHA, tipo: TIPO,
+      seguro: HAY_SEGURO ? 'si' : 'no',
+      valor: VALOR,
+      sesion: sesionVerificada,
+      esMenor: menor,
+      representante: menor ? {
+        nombre: v('r-nombre'), documento: v('r-doc'), parentesco: $('r-parentesco').value,
+        telefono: v('r-telefono'), correo: v('r-correo'), acompanante: v('r-acompanante')
+      } : null,
+      consentimiento: {
+        versionTerminos: L.versionTerminos,
+        versionPolitica: L.versionPolitica,
+        hash: await hashTexto(textoLegal),
+        terminos:       $('c-terminos').checked,
+        datos:          $('c-datos').checked,
+        sensibles:      $('c-sensibles').checked,
+        tercero:        $('c-tercero').checked,
+        representante:  menor ? $('c-representante').checked : false,
+        imagen:         $('c-imagen').checked,
+        comunicaciones: $('c-comunicaciones').checked,
+        userAgent:      navigator.userAgent,
+        fechaCliente:   new Date().toISOString(),
+        origen:         window.location.origin + window.location.pathname
+      }
     };
 
-    if (!datos.aceptaConsentimiento) {
-      msgEnviar.innerHTML = '<div class="aviso aviso-error">Debes aceptar las condiciones para continuar.</div>';
-      return;
-    }
-
-    btnEnviar.disabled = true;
-    msgEnviar.innerHTML = 'Guardando...';
-
+    btn.disabled = true;
+    msg.innerHTML = 'Guardando...';
     try {
-      // text/plain evita el preflight CORS que Apps Script no responde bien
       const resp = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -765,346 +726,167 @@
       });
       const data = await resp.json();
 
-      // Registro duplicado detectado en el servidor
       if (data.yaInscrito) {
         docRegistrado = datos.numeroDocumento;
-        elForm.classList.add('oculto');
-        if (data.yaPago) {
-          document.getElementById('icono-final').textContent = '🎉';
-          document.getElementById('titulo-final').textContent = '¡Ya confirmado!';
-          document.getElementById('msg-final').textContent =
-            'Tu inscripción y pago para ' + CAMINATA + ' ya están registrados. ¡Nos vemos en la caminata!';
-          document.getElementById('msg-pago').style.display = 'none';
-          elPasoFinal.classList.remove('oculto');
-        } else if (CONFIG.opcionesPago && CONFIG.opcionesPago.length > 0) {
-          document.getElementById('aviso-ya-inscrito').style.display = 'block';
-          renderizarOpcionesPago();
-          document.getElementById('paso-pago').classList.remove('oculto');
-        } else {
-          document.getElementById('icono-final').textContent = '✅';
-          document.getElementById('titulo-final').textContent = '¡Ya estás inscrito!';
-          document.getElementById('msg-final').textContent =
-            'Tu inscripción para ' + CAMINATA + ' ya estaba registrada. ¡Nos vemos en la caminata!';
-          document.getElementById('msg-pago').style.display = 'none';
-          elPasoFinal.classList.remove('oculto');
-        }
+        ocultar('form-datos');
+        manejarYaInscrito(data);
         return;
       }
-
       if (!data.ok) throw new Error(data.error || 'Error desconocido');
 
-      // Guardar doc para usarlo en el link de Wompi
       docRegistrado = datos.numeroDocumento;
-
-      elForm.classList.add('oculto');
-
-      // ¿Tiene opciones de pago Wompi?
-      if (CONFIG.opcionesPago && CONFIG.opcionesPago.length > 0) {
+      tokenPago = data.tokenPago || '';
+      ocultar('form-datos');
+      if (CONFIG.opcionesPago && CONFIG.opcionesPago.length > 0 && tokenPago) {
         renderizarOpcionesPago();
-        document.getElementById('paso-pago').classList.remove('oculto');
+        mostrar('paso-pago');
       } else {
-        // Sin Wompi: mostrar pantalla final con info de pago tradicional
-        mostrarPasoFinal(false, false);
+        mostrarPasoFinal(false, 0);
       }
     } catch (err) {
-      btnEnviar.disabled = false;
-      msgEnviar.innerHTML =
-        '<div class="aviso aviso-error">No se pudo guardar. ' +
-        escapeHtml(err.message || 'Intenta de nuevo.') + '</div>';
+      btn.disabled = false;
+      msg.innerHTML = aviso('error', 'No se pudo guardar. ' + escapeHtml(err.message || 'Intenta de nuevo.'));
     }
   });
 
-  // ── Paso 3 – selección de pago Wompi ──────────────────────────────────────
-
-  /** Dibuja los radio buttons con las opciones de pago. */
+  // ── Paso 3: pago Wompi ──────────────────────────────────────────────────────
   function renderizarOpcionesPago() {
-    const lista = document.getElementById('opciones-pago-lista');
+    const lista = $('opciones-pago-lista');
     lista.innerHTML = '';
-
-    (CONFIG.opcionesPago || []).forEach(function(op, i) {
-      const id    = 'opcion-pago-' + i;
+    (CONFIG.opcionesPago || []).forEach(function (op, i) {
+      const id = 'opcion-pago-' + i;
       const label = document.createElement('label');
-      label.className   = 'opcion-pago';
-      label.htmlFor     = id;
-
+      label.className = 'opcion-pago';
+      label.htmlFor = id;
       const radio = document.createElement('input');
-      radio.type  = 'radio';
-      radio.name  = 'opcion-pago';
-      radio.id    = id;
-      radio.value = String(op.valor);
-
-      const textoDesc  = document.createTextNode(op.descripcion);
-      const spanPrecio = document.createElement('span');
-      spanPrecio.className   = 'opcion-precio';
-      spanPrecio.textContent = formatCOP(op.valor);
-
+      radio.type = 'radio'; radio.name = 'opcion-pago'; radio.id = id; radio.value = String(op.valor);
+      const precio = document.createElement('span');
+      precio.className = 'opcion-precio';
+      precio.textContent = formatCOP(op.valor);
       label.appendChild(radio);
-      label.appendChild(textoDesc);
-      label.appendChild(spanPrecio);
+      label.appendChild(document.createTextNode(op.descripcion));
+      label.appendChild(precio);
       lista.appendChild(label);
-
-      radio.addEventListener('change', function() {
-        const btnW = document.getElementById('btn-ir-wompi');
-        btnW.disabled = false;
-        btnW.innerHTML = '💳 Pagar ' + formatCOP(op.valor) + ' con Wompi';
-        document.getElementById('hint-monto-wompi').innerHTML =
-          '📌 Valor a pagar en Wompi: <strong>' + formatCOP(op.valor) + '</strong>';
-        document.getElementById('hint-monto-wompi').style.display = 'block';
-        // Resaltar la opción seleccionada
-        lista.querySelectorAll('.opcion-pago').forEach(function(l) {
-          l.classList.remove('opcion-seleccionada');
-        });
+      radio.addEventListener('change', function () {
+        const b = $('btn-ir-wompi');
+        b.disabled = false;
+        b.textContent = '💳 Pagar ' + formatCOP(op.valor) + ' con Wompi';
+        $('hint-monto-wompi').innerHTML = '📌 Valor total a pagar en Wompi: <strong>' + formatCOP(op.valor) + '</strong>';
+        mostrar('hint-monto-wompi');
+        lista.querySelectorAll('.opcion-pago').forEach(l => l.classList.remove('opcion-seleccionada'));
         label.classList.add('opcion-seleccionada');
       });
     });
   }
 
-  /** Clic en "Ir a pagar con Wompi" → redirigir a la pasarela con el monto. */
-  document.getElementById('btn-ir-wompi').addEventListener('click', function() {
-    const selected = document.querySelector('input[name="opcion-pago"]:checked');
-    if (!selected) return;
+  function urlRetorno(extra) {
+    const p = new URLSearchParams({ caminata: CAMINATA, fecha: FECHA, tipo: TIPO, seguro: SEGURO, tok: tokenPago, wompi_pago: '1' });
+    if (VALOR) p.set('valor', VALOR);
+    Object.keys(extra || {}).forEach(k => p.set(k, extra[k]));
+    return window.location.origin + window.location.pathname + '?' + p.toString();
+  }
 
-    const valor    = parseInt(selected.value);
-    const centavos = valor * 100;
+  $('btn-ir-wompi').addEventListener('click', function () {
+    const sel = document.querySelector('input[name="opcion-pago"]:checked');
+    if (!sel || !tokenPago) return;
+    const centavos = parseInt(sel.value) * 100;
+    // Referencia SIN datos personales: CAM-<token aleatorio>-<marca de tiempo>
+    const referencia = 'CAM-' + tokenPago + '-' + Date.now().toString(36).toUpperCase();
+    const redirectUrl = urlRetorno();
 
-    // URL de retorno después del pago (la misma página con contexto)
-    const baseUrl  = window.location.origin + window.location.pathname;
-    const retorno  = new URLSearchParams({
-      caminata: CAMINATA,
-      fecha:    FECHA,
-      tipo:     TIPO,
-      seguro:   SEGURO,
-      doc:      docRegistrado,
-      centavos: String(centavos),
-      wompi_pago: '1'
-    });
-    if (VALOR) retorno.set('valor', VALOR);
-
-    const redirectUrl = baseUrl + '?' + retorno.toString();
-
-    // Referencia única para Wompi: doc_YYYYMMDD_HHMMSSmmm_monto
-    // Incluye hora+ms para evitar "referencia ya ha sido usada" en reintentos/PSE
-    const _ahora = new Date();
-    const _ts = String(_ahora.getHours()).padStart(2,'0') +
-                String(_ahora.getMinutes()).padStart(2,'0') +
-                String(_ahora.getSeconds()).padStart(2,'0') +
-                String(_ahora.getMilliseconds()).padStart(3,'0');
-    const referencia = docRegistrado + '_' + FECHA.replace(/-/g, '') + '_' + _ts + '_' + valor;
-
-    // Si hay clave pública Wompi configurada, usar checkout dinámico (monto auto)
-    // De lo contrario usar el link estático (el usuario deberá confirmar el monto en Wompi)
     if (CONFIG.wompiPublicKey) {
       abrirWompiCheckout(CONFIG.wompiPublicKey, centavos, referencia, redirectUrl);
-    } else {
-      // Construir link de Wompi con parámetros
-      const wompiUrl = CONFIG.wompiLink +
-        '?amount-in-cents=' + centavos +
-        '&currency=COP' +
+    } else if (CONFIG.wompiLink) {
+      window.location.href = CONFIG.wompiLink +
+        '?amount-in-cents=' + centavos + '&currency=COP' +
         '&redirect-url=' + encodeURIComponent(redirectUrl) +
-        '&reference='    + encodeURIComponent(referencia);
-      window.location.href = wompiUrl;
+        '&reference=' + encodeURIComponent(referencia);
     }
   });
 
-  /**
-   * Abre el checkout de Wompi via API programática (WidgetCheckout).
-   */
-  var _wompiScriptCargado = false;
-
+  let _wompiScriptCargado = false;
   function abrirWompiCheckout(publicKey, centavos, referencia, redirectUrl) {
-
-    fetch(
-      API_URL +
-      '?accion=wompifirma' +
-      '&centavos='   + encodeURIComponent(centavos) +
-      '&referencia=' + encodeURIComponent(referencia)
-    )
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      if (!data.ok) throw new Error(data.error || 'Error generando firma Wompi');
-      var firma = data.firma;
-
-      function _abrirCheckout() {
-        var checkout = new WidgetCheckout({
-          currency:              'COP',
-          amountInCents:         centavos,
-          reference:             referencia,
-          publicKey:             publicKey,
-          redirectUrl:           redirectUrl,
-          'signature:integrity': firma
-        });
-
-        checkout.open(function(result) {
-          var txnStatus = (result && result.transaction) ? (result.transaction.status || '') : '';
-          if (txnStatus === 'APPROVED' || txnStatus === 'PENDING') {
-            var baseUrl = window.location.origin + window.location.pathname;
-            var p = new URLSearchParams({
-              caminata: CAMINATA, fecha: FECHA, tipo: TIPO, seguro: SEGURO,
-              doc: docRegistrado, centavos: String(centavos), wompi_pago: '1',
-              status: txnStatus, id: (result.transaction.id || '')
-            });
-            if (VALOR) p.set('valor', VALOR);
-            window.location.href = baseUrl + '?' + p.toString();
-          }
-        });
-      }
-
-      if (_wompiScriptCargado && typeof WidgetCheckout !== 'undefined') {
-        _abrirCheckout();
-      } else {
-        var script = document.createElement('script');
-        script.src = 'https://checkout.wompi.co/widget.js';
-        script.onload = function() {
-          _wompiScriptCargado = true;
-          _abrirCheckout();
-        };
-        script.onerror = function() {
-          alert('No se pudo cargar el módulo de pago. Verifica tu conexión e intenta de nuevo.');
-        };
-        document.head.appendChild(script);
-      }
-    })
-    .catch(function(err) {
-      alert('Error preparando el pago: ' + err.message);
-    });
+    fetch(API_URL + '?accion=wompifirma&centavos=' + encodeURIComponent(centavos) + '&referencia=' + encodeURIComponent(referencia))
+      .then(r => r.json())
+      .then(function (data) {
+        if (!data.ok) throw new Error(data.error || 'Error generando firma Wompi');
+        function abrir() {
+          const checkout = new WidgetCheckout({
+            currency: 'COP', amountInCents: centavos, reference: referencia,
+            publicKey: publicKey, redirectUrl: redirectUrl, 'signature:integrity': data.firma
+          });
+          checkout.open(function (result) {
+            const t = result && result.transaction;
+            if (t && t.id) window.location.href = urlRetorno({ id: t.id });
+          });
+        }
+        if (_wompiScriptCargado && typeof WidgetCheckout !== 'undefined') { abrir(); return; }
+        const s = document.createElement('script');
+        s.src = 'https://checkout.wompi.co/widget.js';
+        s.onload = function () { _wompiScriptCargado = true; abrir(); };
+        s.onerror = function () { $('hint-monto-wompi').innerHTML = aviso('error', 'No se pudo cargar el módulo de pago. Verifica tu conexión e intenta de nuevo.'); };
+        document.head.appendChild(s);
+      })
+      .catch(err => { $('hint-monto-wompi').innerHTML = aviso('error', 'Error preparando el pago: ' + escapeHtml(err.message)); mostrar('hint-monto-wompi'); });
   }
 
-  // ── Paso 4 – confirmación final ────────────────────────────────────────────
+  // ── Paso 4: confirmación ────────────────────────────────────────────────────
+  function final(icono, titulo, mensaje, htmlPago) {
+    ocultar('paso-cargando');
+    $('icono-final').textContent = icono;
+    $('titulo-final').textContent = titulo;
+    $('msg-final').textContent = mensaje;
+    if (htmlPago) { $('msg-pago').innerHTML = htmlPago; mostrar('msg-pago'); } else { ocultar('msg-pago'); }
+    mostrar('paso-final');
+  }
 
-  function mostrarPasoFinal(pagadoConWompi, centavosPagados) {
-    const divPago = document.getElementById('msg-pago');
-
-    if (pagadoConWompi) {
-      document.getElementById('icono-final').textContent = '🎉';
-      document.getElementById('titulo-final').textContent = '¡Pago confirmado!';
-      document.getElementById('msg-final').textContent =
-        'Tu inscripción para ' + CAMINATA + ' está completa. ¡Nos vemos en la caminata!';
-      divPago.innerHTML =
-        '<strong>✅ Pago registrado:</strong> ' + formatCOP(centavosPagados / 100) +
-        '. Tu lugar está confirmado.';
-      divPago.style.display = 'block';
-    } else {
-      document.getElementById('icono-final').textContent = '✅';
-      document.getElementById('titulo-final').textContent = '¡Listo!';
-      document.getElementById('msg-final').textContent =
-        'Tu registro para ' + CAMINATA + ' quedó guardado. ' +
-        (CONFIG.opcionesPago && CONFIG.opcionesPago.length > 0
-          ? 'Recuerda completar el pago para confirmar tu lugar.'
-          : 'Nos vemos en la caminata.');
-
-      if (CONFIG.opcionesPago && CONFIG.opcionesPago.length > 0) {
-        divPago.innerHTML = '<strong>💳 Opciones de pago disponibles:</strong><br>' +
-          CONFIG.opcionesPago.map(function(op) {
-            return escapeHtml(op.descripcion) + ': <strong>' + formatCOP(op.valor) + '</strong>';
-          }).join('<br>') +
-          '<br><em style="font-size:12px;">Contacta al organizador para coordinar el pago.</em>';
-        divPago.style.display = 'block';
-      } else {
-        divPago.style.display = 'none';
-      }
+  function mostrarPasoFinal(pagado, valor) {
+    if (pagado) {
+      final('🎉', '¡Pago confirmado!', 'Tu inscripción para ' + CAMINATA + ' está completa. ¡Nos vemos en la caminata!',
+        '<strong>✅ Pago verificado con Wompi:</strong> ' + formatCOP(valor) + '. Tu lugar está confirmado.');
+      return;
     }
-
-    elPasoFinal.classList.remove('oculto');
+    const hayPago = CONFIG.opcionesPago && CONFIG.opcionesPago.length > 0;
+    final('✅', '¡Listo!', 'Tu registro para ' + CAMINATA + ' quedó guardado. ' + (hayPago ? 'Recuerda completar el pago para confirmar tu lugar.' : 'Nos vemos en la caminata.'),
+      hayPago ? '<strong>💳 Opciones de pago:</strong><br>' + CONFIG.opcionesPago.map(op => escapeHtml(op.descripcion) + ': <strong>' + formatCOP(op.valor) + '</strong>').join('<br>') : '');
   }
 
-  // ── Retorno desde Wompi ────────────────────────────────────────────────────
-
+  // ── Retorno desde Wompi: el backend consulta la transacción a Wompi ─────────
   async function manejarRetornoWompi() {
-    const cargando = document.getElementById('paso-cargando');
-    cargando.textContent = 'Verificando tu pago…';
+    $('paso-cargando').textContent = 'Verificando tu pago con Wompi…';
+    const tok = params.get('tok') || '';
+    const idTx = params.get('id') || '';
+    history.replaceState(null, '', window.location.origin + window.location.pathname +
+      '?caminata=' + encodeURIComponent(CAMINATA) + '&fecha=' + encodeURIComponent(FECHA) +
+      '&tipo=' + encodeURIComponent(TIPO) + '&seguro=' + encodeURIComponent(SEGURO) + (VALOR ? '&valor=' + encodeURIComponent(VALOR) : ''));
 
-    const urlLimpia = window.location.origin + window.location.pathname +
-      '?caminata=' + encodeURIComponent(CAMINATA) +
-      '&fecha='    + encodeURIComponent(FECHA) +
-      (TIPO   ? '&tipo='   + encodeURIComponent(TIPO)   : '') +
-      (SEGURO ? '&seguro=' + encodeURIComponent(SEGURO) : '') +
-      (VALOR  ? '&valor='  + encodeURIComponent(VALOR)  : '');
-    history.replaceState(null, '', urlLimpia);
+    const pendiente = () => final('⏳', 'Pago en proceso',
+      'Tu pago se está procesando. Cuando Wompi lo apruebe, tu cupo quedará confirmado automáticamente y recibirás un correo.',
+      '<em style="font-size:12px;">Si en 24 horas no recibes confirmación, escríbenos a ' + escapeHtml(L.correo) + ' o radica una <a href="pqr.html">PQR</a>.</em>');
 
-    const doc      = params.get('doc')      || '';
-    const centavos = parseInt(params.get('centavos')) || 0;
-    const status   = (params.get('status') || '').toUpperCase();
-
-    if (status === 'PENDING' || status === '') {
-      cargando.classList.add('oculto');
-      document.getElementById('icono-final').textContent = '⏳';
-      document.getElementById('titulo-final').textContent = 'Pago en proceso';
-      document.getElementById('msg-final').textContent =
-        'Tu banco está procesando el débito (PSE). ' +
-        'Esto puede tardar unos minutos. Recibirás un correo de confirmación de Wompi ' +
-        'cuando el pago quede acreditado y tu cupo quedará confirmado automáticamente.';
-      const divPago = document.getElementById('msg-pago');
-      divPago.innerHTML =
-        '📋 Inscripción guardada · Documento: <strong>' + escapeHtml(doc) + '</strong>.<br>' +
-        '<em style="font-size:12px;">Si pasadas 24 horas no recibes confirmación, ' +
-        'comunícate con el organizador indicando tu número de documento.</em>';
-      divPago.style.display = 'block';
-      elPasoFinal.classList.remove('oculto');
-      return;
-    }
-
-    if (status !== 'APPROVED') {
-      cargando.classList.add('oculto');
-      document.getElementById('icono-final').textContent = '❌';
-      document.getElementById('titulo-final').textContent = 'Pago no completado';
-      document.getElementById('msg-final').textContent =
-        'Tu inscripción quedó guardada, pero el pago fue rechazado o cancelado. ' +
-        'Puedes intentarlo de nuevo o contactar al organizador para coordinar el pago.';
-      const divPago = document.getElementById('msg-pago');
-      divPago.innerHTML =
-        'Estado Wompi: <strong>' + escapeHtml(status) + '</strong>. ' +
-        'Documento registrado: <strong>' + escapeHtml(doc) + '</strong>.';
-      divPago.style.display = 'block';
-      elPasoFinal.classList.remove('oculto');
-      return;
-    }
-
+    if (!idTx) { pendiente(); return; }
     try {
-      const resp = await fetch(
-        API_URL +
-        '?accion=confirmarpago' +
-        '&doc='      + encodeURIComponent(doc) +
-        '&caminata=' + encodeURIComponent(CAMINATA) +
-        '&fecha='    + encodeURIComponent(FECHA) +
-        '&centavos=' + encodeURIComponent(centavos)
-      );
+      const resp = await fetch(API_URL + '?accion=verificarpago&id=' + encodeURIComponent(idTx) + '&tok=' + encodeURIComponent(tok));
       const data = await resp.json();
-
-      cargando.classList.add('oculto');
-
-      if (data.ok) {
-        mostrarPasoFinal(true, centavos);
-      } else {
-        document.getElementById('icono-final').textContent = '⚠️';
-        document.getElementById('titulo-final').textContent = 'Pago recibido';
-        document.getElementById('msg-final').textContent =
-          'Wompi procesó el pago correctamente, pero hubo un problema al registrarlo. ' +
-          'Informa al organizador tu número de documento.';
-        const divPago = document.getElementById('msg-pago');
-        divPago.innerHTML =
-          'Documento: <strong>' + escapeHtml(doc) + '</strong> · ' +
-          'Monto: <strong>' + formatCOP(centavos / 100) + '</strong><br>' +
-          '<em>Detalle: ' + escapeHtml(data.error || 'error desconocido') + '</em>';
-        divPago.style.display = 'block';
-        elPasoFinal.classList.remove('oculto');
+      if (data.ok && data.estado === 'APPROVED') { mostrarPasoFinal(true, data.valor); return; }
+      if (data.estado === 'PENDING') { pendiente(); return; }
+      if (data.estado === 'APPROVED') {
+        final('⚠️', 'Pago recibido en revisión', 'Wompi aprobó el pago, pero necesita revisión del organizador antes de confirmar tu cupo.',
+          '<em>' + escapeHtml(data.error || '') + '</em> Escríbenos a ' + escapeHtml(L.correo) + ' si tienes dudas.');
+        return;
       }
+      if (data.estado === 'DECLINED' || data.estado === 'VOIDED' || data.estado === 'ERROR') {
+        final('❌', 'Pago no completado', 'Tu inscripción quedó guardada, pero el pago fue rechazado o cancelado. Puedes intentarlo de nuevo desde el enlace de la caminata.',
+          'Estado en Wompi: <strong>' + escapeHtml(data.estado) + '</strong>.');
+        return;
+      }
+      final('⚠️', 'No pudimos confirmar el pago', 'Si Wompi te mostró el pago aprobado, tu cupo se confirmará automáticamente en unos minutos.',
+        '<em>Detalle: ' + escapeHtml(data.error || 'sin detalle') + '</em>');
     } catch (err) {
-      cargando.classList.add('oculto');
-      document.getElementById('icono-final').textContent = '⚠️';
-      document.getElementById('titulo-final').textContent = 'Pago posiblemente realizado';
-      document.getElementById('msg-final').textContent =
-        'No pudimos verificar el pago por un error de red. ' +
-        'Informa al organizador tu número de documento.';
-      const divPago = document.getElementById('msg-pago');
-      divPago.innerHTML =
-        'Documento: <strong>' + escapeHtml(doc) + '</strong> · ' +
-        'Monto esperado: <strong>' + formatCOP(centavos / 100) + '</strong>';
-      divPago.style.display = 'block';
-      elPasoFinal.classList.remove('oculto');
+      pendiente();
     }
   }
 
-  // ── Arrancar ───────────────────────────────────────────────────────────────
   iniciar();
 </script>
 </body>

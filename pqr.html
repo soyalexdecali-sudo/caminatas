@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peticiones, quejas y reclamos – Caminatas</title>
+<script src="config-legal.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f2f5f3; margin: 0; padding: 24px 16px 48px; color: #1f2a24; }
+  .card { max-width: 560px; margin: 0 auto 18px; background: #fff; border-radius: 12px; padding: 26px 24px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  h1 { color: #2e5d3f; font-size: 21px; margin: 0 0 6px; }
+  h2 { color: #2e5d3f; font-size: 17px; margin: 0 0 6px; }
+  p.sub { font-size: 13.5px; color: #5c6b62; margin: 0 0 14px; line-height: 1.55; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 4px; }
+  input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cfd8d3; border-radius: 8px; font-size: 15px; font-family: inherit; }
+  button { cursor: pointer; border: none; border-radius: 8px; padding: 12px 18px; font-size: 15px; font-weight: 600; background: #2e5d3f; color: #fff; width: 100%; margin-top: 18px; }
+  button:disabled { background: #9db6a5; }
+  .fila-check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 13px; line-height: 1.5; }
+  .fila-check input { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+  .aviso { font-size: 13.5px; padding: 12px 14px; border-radius: 8px; margin-top: 14px; line-height: 1.55; }
+  .ok { background: #e6f4ea; color: #1b5e20; }
+  .error { background: #fdecea; color: #a13a2c; }
+  a { color: #2e5d3f; }
+  .pie { max-width: 560px; margin: 0 auto; font-size: 11.5px; color: #6b7a71; text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Peticiones, quejas y reclamos (PQR)</h1>
+    <p class="sub">Radica aquí tus peticiones, quejas, reclamos, solicitudes de retracto o reembolso y solicitudes sobre tus datos personales.
+    Recibirás un número de radicado con fecha y hora en tu correo y podrás consultar su estado abajo.</p>
+
+    <label for="p-tipo">Tipo de solicitud *</label>
+    <select id="p-tipo">
+      <option value="">Selecciona...</option>
+      <option value="peticion">Petición</option>
+      <option value="queja">Queja</option>
+      <option value="reclamo">Reclamo</option>
+      <option value="retracto">Derecho de retracto</option>
+      <option value="reembolso">Solicitud de reembolso</option>
+      <option value="datos-consulta">Datos personales – consulta</option>
+      <option value="datos-reclamo">Datos personales – actualizar, rectificar, suprimir o revocar autorización</option>
+      <option value="felicitacion">Felicitación o sugerencia</option>
+    </select>
+
+    <label for="p-nombre">Nombre completo *</label>
+    <input id="p-nombre" autocomplete="name">
+    <label for="p-doc">Número de documento *</label>
+    <input id="p-doc" inputmode="numeric">
+    <label for="p-correo">Correo electrónico para la respuesta *</label>
+    <input id="p-correo" type="email" autocomplete="email">
+    <label for="p-tel">Teléfono</label>
+    <input id="p-tel" type="tel" autocomplete="tel">
+    <label for="p-caminata">Caminata relacionada (nombre y fecha)</label>
+    <input id="p-caminata" placeholder="Ej: Cascada El Alemán – 2027-01-20">
+    <label for="p-desc">Describe tu solicitud *</label>
+    <textarea id="p-desc" rows="5" maxlength="2000"></textarea>
+
+    <div class="fila-check">
+      <input type="checkbox" id="p-acepta">
+      <label for="p-acepta" style="margin:0;font-weight:400;">Autorizo a <span data-legal="organizador"></span> a tratar los datos de este formulario
+      solo para tramitar y responder mi solicitud, según la <a href="politica-datos.html" target="_blank" rel="noopener">Política de Tratamiento de Datos</a>.</label>
+    </div>
+
+    <button id="btn-radicar">Radicar solicitud</button>
+    <div id="msg-radicar"></div>
+  </div>
+
+  <div class="card">
+    <h2>Consultar el estado de una PQR</h2>
+    <label for="c-radicado">Número de radicado</label>
+    <input id="c-radicado" placeholder="PQR-20270120-0001">
+    <label for="c-doc">Número de documento</label>
+    <input id="c-doc" inputmode="numeric">
+    <button id="btn-consultar">Consultar</button>
+    <div id="msg-consultar"></div>
+  </div>
+
+  <div class="pie">
+    <span data-legal="organizador"></span> · <span data-legal="tipoDocumento"></span> <span data-legal="documento"></span> ·
+    <a data-legal-correo></a> · Tel. <span data-legal="telefono"></span><br>
+    Si no quedas satisfecho(a) con la respuesta, puedes acudir a la
+    <a href="https://www.sic.gov.co" target="_blank" rel="noopener">Superintendencia de Industria y Comercio</a>.
+  </div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycby9NPt5iV1at6NAGQpXirEN3TJQD0fXvMzMGnP70tQTfIK5_poBSqNJnQCQPVHViP6V/exec';
+  window.pintarDatosLegales();
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  // Permite abrir pqr.html?tipo=retracto desde otros enlaces
+  const tipoUrl = new URLSearchParams(location.search).get('tipo');
+  if (tipoUrl) $('p-tipo').value = tipoUrl;
+
+  $('btn-radicar').addEventListener('click', async function () {
+    const d = {
+      accion: 'pqr', tipo: $('p-tipo').value, nombre: $('p-nombre').value.trim(), documento: $('p-doc').value.trim(),
+      correo: $('p-correo').value.trim(), telefono: $('p-tel').value.trim(), caminata: $('p-caminata').value.trim(),
+      descripcion: $('p-desc').value.trim(), aceptaDatos: $('p-acepta').checked
+    };
+    if (!d.tipo || !d.nombre || !d.documento || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo) || d.descripcion.length < 10) {
+      $('msg-radicar').innerHTML = '<div class="aviso error">Completa los campos obligatorios (*) con una descripción de al menos 10 caracteres.</div>'; return;
+    }
+    if (!d.aceptaDatos) { $('msg-radicar').innerHTML = '<div class="aviso error">Debes autorizar el uso de tus datos para tramitar la solicitud.</div>'; return; }
+    this.disabled = true;
+    $('msg-radicar').innerHTML = 'Radicando...';
+    try {
+      const r = await (await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })).json();
+      if (!r.ok) throw new Error(r.error || 'No se pudo radicar.');
+      $('msg-radicar').innerHTML = '<div class="aviso ok"><strong>Solicitud radicada.</strong><br>Radicado: <strong>' + esc(r.radicado) +
+        '</strong><br>Fecha y hora: ' + esc(r.fecha) + '<br>Respuesta a más tardar: ' + esc(r.vence) +
+        '<br>Te enviamos una copia a tu correo. Guarda el número de radicado.</div>';
+    } catch (e) {
+      this.disabled = false;
+      $('msg-radicar').innerHTML = '<div class="aviso error">' + esc(e.message) + '</div>';
+    }
+  });
+
+  $('btn-consultar').addEventListener('click', async function () {
+    const rad = $('c-radicado').value.trim(), doc = $('c-doc').value.trim();
+    if (!rad || !doc) { $('msg-consultar').innerHTML = '<div class="aviso error">Escribe el radicado y el documento.</div>'; return; }
+    this.disabled = true;
+    try {
+      const r = await (await fetch(API_URL + '?accion=consultapqr&radicado=' + encodeURIComponent(rad) + '&documento=' + encodeURIComponent(doc))).json();
+      this.disabled = false;
+      if (!r.ok) throw new Error(r.error);
+      $('msg-consultar').innerHTML = '<div class="aviso ok"><strong>' + esc(r.radicado) + '</strong> · ' + esc(r.tipo) +
+        '<br>Estado: <strong>' + esc(r.estado) + '</strong><br>Fecha límite de respuesta: ' + esc(r.vence) +
+        (r.respuesta ? '<br><br><strong>Respuesta (' + esc(r.fechaRespuesta) + '):</strong><br>' + esc(r.respuesta).replace(/\n/g, '<br>') : '') + '</div>';
+    } catch (e) {
+      this.disabled = false;
+      $('msg-consultar').innerHTML = '<div class="aviso error">' + esc(e.message) + '</div>';
+    }
+  });
+</script>
+</body>
+</html>
