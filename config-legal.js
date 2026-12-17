@@ -38,6 +38,18 @@ window.LEGAL = {
   // Cupo mínimo para realizar la salida (0 = no aplica).
   cupoMinimo: 0,
 
+  // ── Formas de pago ──────────────────────────────────────────────
+  // Wompi solo se habilita cuando faltan estos días hábiles o menos para la caminata
+  // (debe coincidir con DIAS_HABILES_VENTANA_WOMPI en Codigo.gs).
+  diasHabilesVentanaWompi: 5,
+  // Antes de esa ventana se paga por transferencia, con comprobante.
+  pagoAnticipado: {
+    medio:   'Nequi',
+    numero:  '3176496194',
+    titular: 'Alexander Franco Ávila',
+    whatsappComprobantes: '3188097131'   // alternativa para enviar el comprobante
+  },
+
   // ── Seguro ─────────────────────────────────────────────────────
   // Ahora el seguro se maneja POR CAMINATA en "Generador de Links":
   // columna E (Si/No) y columnas V (Aseguradora), W (Póliza), X (Coberturas).

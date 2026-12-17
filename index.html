@@ -102,6 +102,12 @@
   .opcion-precio { margin-left: auto; font-weight: 700; color: #2e5d3f; font-size: 15px; white-space: nowrap; }
   .btn-wompi { background: #6c2dc7; color: #fff; width: 100%; margin-top: 18px; padding: 14px; font-size: 16px; }
   .btn-wompi:disabled { background: #b0a0cc; cursor: default; }
+  .btn-nequi { background: #da0081; color: #fff; width: 100%; margin-top: 16px; padding: 14px; font-size: 16px; }
+  .btn-nequi:disabled { background: #e7a6c9; cursor: default; }
+  .separador { display: flex; align-items: center; gap: 10px; color: #6b7a71; font-size: 12.5px; margin: 20px 0 4px; }
+  .separador::before, .separador::after { content: ''; flex: 1; border-top: 1px solid #e1e7e3; }
+  .nequi-caja { background: #fdf0f7; border: 1px solid #f3c1dc; border-radius: 8px; padding: 12px 14px; font-size: 13.5px; line-height: 1.6; margin-top: 12px; }
+  .nequi-caja .num { font-size: 20px; font-weight: 700; letter-spacing: 1px; color: #7a0049; }
 
   /* Pie legal */
   .pie-legal { max-width: 520px; margin: 18px auto 0; font-size: 11.5px; color: #6b7a71; text-align: center; line-height: 1.6; }
@@ -254,7 +260,25 @@
         <a href="terminos.html#cancelacion" target="_blank" rel="noopener">política de cancelación y reembolso</a>.
       </p>
       <div id="opciones-pago-lista"></div>
-      <button class="btn-wompi" id="btn-ir-wompi" disabled>💳 Ir a pagar con Wompi</button>
+
+      <!-- Pago con Wompi: solo dentro de los 5 días hábiles antes de la caminata -->
+      <div id="pago-wompi" class="oculto">
+        <button class="btn-wompi" id="btn-ir-wompi" disabled>💳 Ir a pagar con Wompi</button>
+      </div>
+
+      <div id="separador-nequi" class="separador oculto"><span>o paga por transferencia Nequi</span></div>
+
+      <!-- Pago por Nequi con comprobante (siempre disponible) -->
+      <div id="pago-nequi" class="oculto">
+        <div class="nequi-caja" id="nequi-instrucciones"></div>
+        <label for="nequi-archivo">Comprobante de la transferencia (captura o PDF) *</label>
+        <input type="file" id="nequi-archivo" accept="image/*,application/pdf">
+        <label for="nequi-ref">Número de referencia de Nequi <span class="opcional">(opcional)</span></label>
+        <input type="text" id="nequi-ref" placeholder="Ej: M1234567">
+        <button class="btn-nequi" id="btn-enviar-comprobante" disabled>💜 Enviar comprobante</button>
+        <p class="ayuda" id="nequi-whatsapp"></p>
+      </div>
+
       <div id="hint-monto-wompi" class="oculto" style="font-size:12.5px;color:#5c6b62;text-align:center;margin-top:6px;padding:6px 10px;background:#f7f9f7;border-radius:6px;border:1px solid #e1e7e3;"></div>
     </div>
 
@@ -339,6 +363,36 @@
       return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
     } catch (e) { return ''; }
   }
+  // ── Ventana de pago Wompi (días hábiles, sin festivos: cálculo conservador) ──
+  function hoyBogota() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });   // YYYY-MM-DD
+  }
+  function diasHabilesHasta(fecha) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return null;
+    const h = hoyBogota().split('-').map(Number), f = fecha.split('-').map(Number);
+    let d = Date.UTC(h[0], h[1] - 1, h[2]);
+    const t = Date.UTC(f[0], f[1] - 1, f[2]);
+    let n = 0;
+    while (d < t) { d += 86400000; const w = new Date(d).getUTCDay(); if (w !== 0 && w !== 6) n++; }
+    return n;
+  }
+  const VENTANA = L.diasHabilesVentanaWompi || 5;
+  function enVentanaWompi() {
+    const n = diasHabilesHasta(FECHA);
+    return n !== null && n <= VENTANA;
+  }
+  /** Primer día (YYYY-MM-DD) en que se habilita Wompi para la caminata. */
+  function fechaAperturaWompi() {
+    const f = FECHA.split('-').map(Number);
+    let d = Date.UTC(f[0], f[1] - 1, f[2]), n = 0;
+    while (n < VENTANA) { const w = new Date(d).getUTCDay(); if (w !== 0 && w !== 6) n++; d -= 86400000; }
+    return new Date(d).toISOString().substring(0, 10);
+  }
+  function fechaBonita(iso) {
+    const p = iso.split('-').map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  }
+
   function aviso(tipo, texto) {
     return '<div class="aviso aviso-' + tipo + '">' + texto + '</div>';
   }
@@ -415,8 +469,13 @@
     const ops = CONFIG.opcionesPago || [];
     let precio;
     if (TIPO === 'pagada' && ops.length) {
+      const pa = L.pagoAnticipado || {};
+      const medio = enVentanaWompi()
+        ? 'Puedes pagar en línea con Wompi (tarjeta, PSE y otros medios) o por transferencia a ' + escapeHtml(pa.medio || 'Nequi') + ' enviando el comprobante.'
+        : 'Pago por transferencia a ' + escapeHtml(pa.medio || 'Nequi') + ' enviando el comprobante en este formulario. Desde el ' +
+          fechaBonita(fechaAperturaWompi()) + ' también podrás pagar en línea con Wompi.';
       precio = '<ul>' + ops.map(o => '<li>' + escapeHtml(o.descripcion) + ': <strong>' + formatCOP(o.valor) + '</strong></li>').join('') + '</ul>' +
-        '<span class="ayuda">Precio total por persona. Pago en línea con Wompi (tarjeta, PSE, Nequi y otros medios habilitados).</span>';
+        '<span class="ayuda">Precio total por persona. ' + medio + '</span>';
     } else if (TIPO === 'pagada') {
       precio = '<p style="margin:4px 0;">Valor: <strong>' + (VALOR ? formatCOP(VALOR) : 'informado por el organizador') + '</strong> por persona.</p>';
     } else {
@@ -435,7 +494,8 @@
       seguro = 'Esta salida <strong>no incluye</strong> seguro de accidentes para participantes. Te recomendamos contar con tu afiliación a salud vigente.';
     }
     const cancel = TIPO === 'pagada'
-      ? '<p style="margin:6px 0 0;">Cancelación: si te retractas dentro de los 5 días hábiles siguientes al pago y la caminata no ha iniciado, se devuelve el 100%. ' +
+      ? '<p style="margin:6px 0 0;">Cancelación: si pagas con más de 5 días hábiles de anticipación, puedes retractarte dentro de los 5 días hábiles siguientes al pago y se devuelve el 100%. ' +
+        'Si pagas cuando faltan 5 días hábiles o menos, la caminata se realiza dentro de ese plazo y no aplica el retracto, sino la política de cancelación. ' +
         'Después, si cancelas hasta ' + L.horasCancelacionConReembolso + ' horas antes, se devuelve lo pagado menos un ' + L.porcentajeGastos +
         '% de gastos administrativos; luego de ese plazo no hay reembolso, pero puedes ceder tu cupo. Si el organizador cancela, se devuelve el 100% o se reprograma, a tu elección.</p>'
       : '';
@@ -614,6 +674,11 @@
 
   function manejarYaInscrito(data) {
     if (data.tokenPago) tokenPago = data.tokenPago;
+    if (data.pendiente) {
+      final('⏳', 'Comprobante en verificación', 'Ya recibimos tu comprobante de pago para ' + CAMINATA +
+        '. Te confirmaremos tu cupo por correo cuando verifiquemos la transferencia.');
+      return;
+    }
     if (data.yaPago) {
       final('🎉', '¡Ya confirmado!', 'Tu inscripción y pago para ' + CAMINATA + ' ya están registrados. ¡Nos vemos en la caminata!');
     } else if (CONFIG.opcionesPago && CONFIG.opcionesPago.length > 0 && tokenPago) {
@@ -766,6 +831,12 @@
   function renderizarOpcionesPago() {
     const lista = $('opciones-pago-lista');
     lista.innerHTML = '';
+    const modoWompi = enVentanaWompi() && (CONFIG.wompiPublicKey || CONFIG.wompiLink);
+    // Nequi siempre disponible; Wompi se suma dentro de la ventana de 5 días hábiles.
+    $('pago-wompi').classList.toggle('oculto', !modoWompi);
+    $('separador-nequi').classList.toggle('oculto', !modoWompi);
+    $('pago-nequi').classList.remove('oculto');
+    prepararNequi(!!modoWompi);
     (CONFIG.opcionesPago || []).forEach(function (op, i) {
       const id = 'opcion-pago-' + i;
       const label = document.createElement('label');
@@ -784,13 +855,90 @@
         const b = $('btn-ir-wompi');
         b.disabled = false;
         b.textContent = '💳 Pagar ' + formatCOP(op.valor) + ' con Wompi';
-        $('hint-monto-wompi').innerHTML = '📌 Valor total a pagar en Wompi: <strong>' + formatCOP(op.valor) + '</strong>';
+        $('btn-enviar-comprobante').disabled = false;
+        $('btn-enviar-comprobante').textContent = '💜 Enviar comprobante de ' + formatCOP(op.valor);
+        $('hint-monto-wompi').innerHTML = '📌 Valor total a pagar: <strong>' + formatCOP(op.valor) + '</strong>';
         mostrar('hint-monto-wompi');
         lista.querySelectorAll('.opcion-pago').forEach(l => l.classList.remove('opcion-seleccionada'));
         label.classList.add('opcion-seleccionada');
       });
     });
   }
+
+  // ── Pago anticipado por Nequi ───────────────────────────────────────────────
+  function prepararNequi(hayWompi) {
+    const pa = L.pagoAnticipado || {};
+    const num = String(pa.numero || '').replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
+    $('nequi-instrucciones').innerHTML =
+      '<strong>Paga por ' + escapeHtml(pa.medio || 'Nequi') + '</strong><br>' +
+      '1. Elige arriba tu opción de pago.<br>' +
+      '2. Transfiere el valor exacto a:<br><span class="num">' + escapeHtml(num) + '</span><br>' +
+      'A nombre de ' + escapeHtml(pa.titular || L.organizador) + '<br>' +
+      '3. Sube aquí la captura del comprobante.<br>' +
+      '<span class="ayuda">Tu cupo se confirma cuando verifiquemos la transferencia.' +
+      (hayWompi ? '' : ' El pago en línea con Wompi se habilita desde el ' + escapeHtml(fechaBonita(fechaAperturaWompi())) + '.') + '</span>';
+    if (pa.whatsappComprobantes) {
+      const txt = 'Hola, envío el comprobante de pago de la caminata ' + CAMINATA + ' (' + FECHA + '). Documento: ' + docRegistrado;
+      $('nequi-whatsapp').innerHTML = '¿Problemas para subir el archivo? <a target="_blank" rel="noopener" href="https://wa.me/57' +
+        encodeURIComponent(pa.whatsappComprobantes) + '?text=' + encodeURIComponent(txt) + '">Envíalo por WhatsApp</a>.';
+    }
+  }
+
+  /** Reduce imágenes a máx. 1600 px en JPEG para que el envío sea liviano. PDF se envía tal cual. */
+  function leerComprobante(file) {
+    return new Promise(function (resolve, reject) {
+      if (file.type === 'application/pdf') {
+        if (file.size > 5 * 1024 * 1024) return reject(new Error('El PDF supera 5 MB.'));
+        const r = new FileReader();
+        r.onload = () => resolve({ mime: 'application/pdf', b64: String(r.result).split(',')[1] });
+        r.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+        r.readAsDataURL(file);
+        return;
+      }
+      if (!/^image\//.test(file.type)) return reject(new Error('Sube una imagen o un PDF.'));
+      const img = new Image();
+      img.onload = function () {
+        const max = 1600, esc = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * esc); c.height = Math.round(img.height * esc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.82).split(',')[1] });
+        URL.revokeObjectURL(img.src);
+      };
+      img.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  $('btn-enviar-comprobante').addEventListener('click', async function () {
+    const sel = document.querySelector('input[name="opcion-pago"]:checked');
+    const file = $('nequi-archivo').files[0];
+    const hint = $('hint-monto-wompi');
+    if (!sel) { hint.innerHTML = aviso('error', 'Elige tu opción de pago.'); mostrar('hint-monto-wompi'); return; }
+    if (!file) { hint.innerHTML = aviso('error', 'Adjunta la captura o el PDF del comprobante.'); mostrar('hint-monto-wompi'); return; }
+    this.disabled = true;
+    const textoBtn = this.textContent;
+    this.textContent = 'Enviando...';
+    try {
+      const arch = await leerComprobante(file);
+      const resp = await fetch(API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ accion: 'comprobante', token: tokenPago, valor: parseInt(sel.value),
+          referencia: $('nequi-ref').value.trim(), mime: arch.mime, archivoBase64: arch.b64 })
+      });
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || 'No se pudo enviar el comprobante.');
+      ocultar('paso-pago');
+      final('⏳', 'Comprobante recibido', 'Recibimos tu comprobante para ' + CAMINATA +
+        '. Verificaremos la transferencia y te confirmaremos tu cupo por correo.',
+        'Valor: <strong>' + formatCOP(sel.value) + '</strong>. Si necesitas algo, escríbenos a ' + escapeHtml(L.correo) + '.');
+    } catch (e) {
+      this.disabled = false;
+      this.textContent = textoBtn;
+      hint.innerHTML = aviso('error', escapeHtml(e.message));
+      mostrar('hint-monto-wompi');
+    }
+  });
 
   function urlRetorno(extra) {
     const p = new URLSearchParams({ caminata: CAMINATA, fecha: FECHA, tipo: TIPO, seguro: SEGURO, tok: tokenPago, wompi_pago: '1' });
