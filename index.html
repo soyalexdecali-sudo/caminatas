@@ -302,8 +302,16 @@
   const SEGURO   = (params.get('seguro') || 'no').toLowerCase();
   const VALOR    = params.get('valor')   || '';
 
-  // Solo se afirma que hay seguro si el enlace lo indica Y existe póliza configurada.
-  const HAY_SEGURO = SEGURO === 'si' && window.LEGAL_HAY_SEGURO;
+  // Seguro por caminata (columna E de "Generador de Links"). La póliza se expide hasta
+  // 24 h antes, así que sus datos pueden no existir aún al momento de inscribirse.
+  function infoSeguro() {
+    const s = CONFIG.seguro || {};
+    const incluido = (s.incluido !== undefined) ? !!s.incluido : SEGURO === 'si';
+    const aseguradora = s.aseguradora || (incluido ? L.seguro.aseguradora : '');
+    const poliza      = s.poliza      || (incluido ? L.seguro.poliza : '');
+    const coberturas  = s.coberturas  || (incluido ? L.seguro.coberturas : '');
+    return { incluido: incluido, expedida: !!(incluido && aseguradora && poliza), aseguradora, poliza, coberturas };
+  }
 
   document.getElementById('titulo-evento').textContent = CAMINATA + (FECHA ? ' · ' + FECHA : '');
 
@@ -415,9 +423,14 @@
       precio = '<p style="margin:4px 0;">Participación <strong>gratuita</strong>.</p>';
     }
     let seguro;
-    if (HAY_SEGURO) {
-      seguro = 'Incluye póliza de accidentes personales: ' + escapeHtml(L.seguro.aseguradora) +
-        ', póliza N.° ' + escapeHtml(L.seguro.poliza) + (L.seguro.coberturas ? ' (' + escapeHtml(L.seguro.coberturas) + ')' : '') + '.';
+    const sg = infoSeguro();
+    if (sg.expedida) {
+      seguro = 'Incluye póliza de accidentes personales: ' + escapeHtml(sg.aseguradora) +
+        ', póliza N.° ' + escapeHtml(sg.poliza) + (sg.coberturas ? ' (' + escapeHtml(sg.coberturas) + ')' : '') +
+        '. Cubre a los inscritos con pago confirmado.';
+    } else if (sg.incluido) {
+      seguro = 'Incluye <strong>seguro de accidentes personales</strong> para los inscritos con pago confirmado. La póliza se expide a más tardar ' +
+        '24 horas antes de la salida y te enviaremos por correo la aseguradora, el número de póliza y las coberturas.';
     } else {
       seguro = 'Esta salida <strong>no incluye</strong> seguro de accidentes para participantes. Te recomendamos contar con tu afiliación a salud vigente.';
     }
@@ -442,8 +455,8 @@
     const costo = TIPO === 'pagada'
       ? 'incluido el precio informado, la forma de pago y la política de cancelación, reembolso y retracto (con el descuento del ' + escapeHtml(L.porcentajeGastos) + '% por gastos administrativos cuando cancelo por mi cuenta fuera del retracto)'
       : 'incluida la política de cancelación';
-    const seguroTxt = HAY_SEGURO
-      ? 'Sé que la salida cuenta con la póliza de accidentes informada, con sus coberturas y exclusiones.'
+    const seguroTxt = infoSeguro().incluido
+      ? 'Sé que la salida incluye un seguro de accidentes personales, que se expide a más tardar 24 horas antes de la salida, con las coberturas y exclusiones de la póliza que me será informada.'
       : 'Sé que la salida no incluye seguro de accidentes para participantes.';
 
     $('bloque-consentimientos').innerHTML =
@@ -691,7 +704,7 @@
       requiereTransporte: $('f-transporte').checked,
       aceptaConsentimiento: $('c-terminos').checked && $('c-datos').checked,
       caminata: CAMINATA, fecha: FECHA, tipo: TIPO,
-      seguro: HAY_SEGURO ? 'si' : 'no',
+      seguro: infoSeguro().incluido ? 'si' : 'no',
       valor: VALOR,
       sesion: sesionVerificada,
       esMenor: menor,

@@ -135,14 +135,11 @@
   window.pintarDatosLegales();
   (function () {
     var L = window.LEGAL, p = document.getElementById('texto-seguro');
-    if (window.LEGAL_HAY_SEGURO) {
-      p.textContent = 'Las salidas marcadas "con seguro" cuentan con póliza de accidentes personales expedida por ' +
-        L.seguro.aseguradora + ' (póliza N.° ' + L.seguro.poliza + ')' + (L.seguro.coberturas ? ', con estas coberturas: ' + L.seguro.coberturas : '') +
-        '. La póliza tiene condiciones y exclusiones propias; puedes pedir copia a ' + L.correo + '. La póliza no reemplaza tu afiliación al sistema de salud.';
-    } else {
-      p.textContent = 'Salvo que la descripción de una salida indique expresamente una póliza con su número y aseguradora, las caminatas no incluyen ' +
-        'seguro de accidentes para los participantes. Se recomienda contar con afiliación vigente al sistema de salud y, si se desea, con un seguro personal de accidentes.';
-    }
+    p.textContent = 'Cuando la descripción de una salida indica que incluye seguro, el organizador contrata para cada salida una póliza de ' +
+      'accidentes personales a favor de los inscritos con pago confirmado. La póliza se expide a más tardar 24 horas antes de la salida y, una vez ' +
+      'expedida, se envían a cada participante por correo el nombre de la aseguradora, el número de póliza y las coberturas. La aseguradora puede ' +
+      'cambiar de una salida a otra. La cobertura está sujeta a las condiciones y exclusiones de cada póliza; puedes pedir copia del certificado a ' +
+      L.correo + '. Las salidas que no indican seguro no lo incluyen. El seguro no reemplaza tu afiliación al sistema de salud.';
   })();
 </script>
 </body>

@@ -10,11 +10,11 @@
  */
 window.LEGAL = {
   // ── Responsable / proveedor ─────────────────────────────────────
-  organizador:   'Alexander Franco Avila',   // Ej: Alexander Franco Ávila
-  tipoDocumento: 'C.C',
+  organizador:   'Alexander Franco Ávila',
+  tipoDocumento: 'C.C.',
   documento:     '94531114',
   marca:         'Alex y sus amigos – Caminatas',       // nombre comercial visible
-  direccion:     'CL 51 # 15A 15',
+  direccion:     'Cl 51 # 15A 15',
   ciudad:        'Cali, Valle del Cauca, Colombia',
   correo:        'soyalexdecali@gmail.com',
   telefono:      '3188097131',
@@ -39,7 +39,9 @@ window.LEGAL = {
   cupoMinimo: 0,
 
   // ── Seguro ─────────────────────────────────────────────────────
-  // Solo se afirma que hay seguro si aquí hay aseguradora Y número de póliza.
+  // Ahora el seguro se maneja POR CAMINATA en "Generador de Links":
+  // columna E (Si/No) y columnas V (Aseguradora), W (Póliza), X (Coberturas).
+  // Esto es solo un respaldo opcional; normalmente déjalo vacío.
   seguro: {
     aseguradora: '',   // Ej: 'Seguros XYZ S.A.'
     poliza:      '',   // Ej: 'AP-123456'
