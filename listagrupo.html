@@ -199,7 +199,11 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .error-icon { font-size: 2rem; margin-bottom: 10px; }
-  </style>
+    .tag-sinfoto, .tag-menor { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 10px; margin-left: 4px; white-space: nowrap; }
+  .tag-sinfoto { background: #fdecea; color: #a13a2c; }
+  .tag-menor { background: #fff8e1; color: #8a6d00; }
+  .aviso-fotos { background: #fdecea; color: #a13a2c; border-left: 4px solid #c62828; border-radius: 6px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-bottom: 14px; }
+</style>
 </head>
 <body>
 
@@ -256,6 +260,7 @@
   function render(data) {
     var ps     = data.participantes || [];
     var count  = ps.length;
+    var nSinFotos = ps.filter(function (p) { return p.sinFotos; }).length;
     var numeros = ps.map(function (p) { return p.telFmt || p.tel; })
                    .filter(Boolean).join('\n');
 
@@ -264,7 +269,10 @@
       var waNum = (p.telFmt || '').replace('+', '');
       return '<tr>' +
         '<td class="num">' + (i + 1) + '</td>' +
-        '<td>' + escHtml(p.nombre) + '</td>' +
+        '<td>' + escHtml(p.nombre) +
+          (p.sinFotos ? ' <span class="tag-sinfoto" title="No autorizó el uso de su imagen">📵 Sin fotos</span>' : '') +
+          (p.menor ? ' <span class="tag-menor" title="Menor de edad: va con acompañante (ver hoja, columna W)">🧒 Menor</span>' : '') +
+        '</td>' +
         '<td class="tel">' + escHtml(p.tel) + '</td>' +
         '<td class="fmt">' + escHtml(p.telFmt) + '</td>' +
         '<td class="wa" id="btn-' + i + '" data-wa="' + escHtml(waNum) + '"></td>' +
@@ -278,6 +286,11 @@
         '<div class="badge">' + count + ' participante' + (count !== 1 ? 's' : '') + '</div>' +
       '</div>' +
       '<div class="body">' +
+        (nSinFotos
+          ? '<div class="aviso-fotos">📵 <strong>' + nSinFotos + ' participante' + (nSinFotos !== 1 ? 's' : '') +
+            ' no autoriz' + (nSinFotos !== 1 ? 'aron' : 'ó') + ' el uso de su imagen.</strong> No publiques en redes fotos o videos donde se les reconozca: ' +
+            'elige otras tomas, recórtalas o difumina su cara.</div>'
+          : '') +
 
         // ── Link de invitación (opcional) ──────────────────────
         '<p class="section-title">🔗 Link de invitación al grupo (opcional)</p>' +
