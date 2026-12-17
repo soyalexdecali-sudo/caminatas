@@ -14,7 +14,7 @@ window.LEGAL = {
   tipoDocumento: 'C.C.',
   documento:     '94531114',
   marca:         'Alex y sus amigos – Caminatas',       // nombre comercial visible
-  direccion:     'Cl 51 # 15A 15',
+  direccion:     'Cl 54 # 14A 23',
   ciudad:        'Cali, Valle del Cauca, Colombia',
   correo:        'soyalexdecali@gmail.com',
   telefono:      '3188097131',
