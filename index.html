@@ -145,17 +145,24 @@
       <div id="msg-buscar"></div>
     </div>
 
-    <!-- PASO 1B: verificación por código -->
+    <!-- PASO 1B: ya existe → autocompletar (opcional) -->
     <div id="paso-verificar" class="oculto">
-      <div class="aviso aviso-info" id="txt-verificar"></div>
-      <button class="btn-primario" id="btn-enviar-codigo">Enviarme el código</button>
-      <div id="bloque-codigo" class="oculto">
-        <label for="in-codigo">Código de 6 dígitos</label>
-        <input type="text" id="in-codigo" class="codigo-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-        <button class="btn-primario" id="btn-verificar-codigo">Verificar</button>
-      </div>
-      <button class="btn-link" id="btn-sin-codigo">Prefiero escribir mis datos de nuevo</button>
+      <div class="aviso aviso-ok">¡Hola de nuevo! Ya caminaste con nosotros. Para autocompletar tus datos, confirma tu fecha de nacimiento.</div>
+      <label for="in-nacimiento">Fecha de nacimiento</label>
+      <input type="date" id="in-nacimiento">
+      <button class="btn-primario" id="btn-verificar-nacimiento">Autocompletar mis datos</button>
+      <button class="btn-secundario" id="btn-sin-codigo">Prefiero escribir mis datos</button>
       <div id="msg-verificar"></div>
+
+      <div id="opcion-codigo" class="oculto" style="margin-top:14px;border-top:1px solid #e1e7e3;padding-top:10px;">
+        <p class="ayuda" id="txt-verificar"></p>
+        <button class="btn-link" id="btn-enviar-codigo">Enviarme un código al correo</button>
+        <div id="bloque-codigo" class="oculto">
+          <label for="in-codigo">Código de 6 dígitos</label>
+          <input type="text" id="in-codigo" class="codigo-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+          <button class="btn-primario" id="btn-verificar-codigo">Verificar código</button>
+        </div>
+      </div>
     </div>
 
     <!-- PASO 2: formulario -->
@@ -617,12 +624,13 @@
       $('msg-buscar').innerHTML = '';
       docRegistrado = doc;
       ocultar('paso-buscar');
-      if (data.existe && data.correoMask) {
-        $('txt-verificar').innerHTML = 'Ya tenemos datos asociados a este documento. Para protegerlos, te enviaremos un código de 6 dígitos a <strong>' +
-          escapeHtml(data.correoMask) + '</strong>. Con él podrás ver y actualizar tu información.';
+      if (data.existe) {
+        if (data.correoMask) {
+          $('txt-verificar').innerHTML = '¿No recuerdas la fecha registrada? También podemos enviarte un código a <strong>' +
+            escapeHtml(data.correoMask) + '</strong> (revisa la carpeta de spam). Con el código también se cargan tus datos de emergencia.';
+          mostrar('opcion-codigo');
+        }
         mostrar('paso-verificar');
-      } else if (data.existe) {
-        mostrarFormulario(doc, null, 'Por seguridad, escribe de nuevo tus datos. No tenemos un correo registrado para verificar tu identidad.');
       } else {
         mostrarFormulario(doc, null, 'Es tu primer registro. Completa tus datos.');
       }
@@ -670,9 +678,30 @@
     }
   });
 
+  $('btn-verificar-nacimiento').addEventListener('click', async function () {
+    const nac = $('in-nacimiento').value;
+    if (!nac) { $('msg-verificar').innerHTML = aviso('error', 'Escribe tu fecha de nacimiento o elige "Prefiero escribir mis datos".'); return; }
+    this.disabled = true;
+    try {
+      const resp = await fetch(API_URL + '?accion=verificarnacimiento&documento=' + encodeURIComponent(docRegistrado) +
+        '&nacimiento=' + encodeURIComponent(nac) + '&caminata=' + encodeURIComponent(CAMINATA) + '&fecha=' + encodeURIComponent(FECHA));
+      const data = await resp.json();
+      this.disabled = false;
+      if (!data.ok) { $('msg-verificar').innerHTML = aviso('error', escapeHtml(data.error || 'No pudimos verificar.')); return; }
+      sesionVerificada = data.sesion || '';
+      ocultar('paso-verificar');
+      if (data.yaInscrito) { manejarYaInscrito(data); return; }
+      mostrarFormulario(docRegistrado, data.caminante, 'Cargamos tus datos de contacto. Revisa que estén actualizados. ' +
+        'Por seguridad, los datos de emergencia (salud y contacto) se escriben de nuevo.');
+    } catch (e) {
+      this.disabled = false;
+      $('msg-verificar').innerHTML = aviso('error', 'Error verificando. Intenta de nuevo o escribe tus datos.');
+    }
+  });
+
   $('btn-sin-codigo').addEventListener('click', function () {
     ocultar('paso-verificar');
-    mostrarFormulario(docRegistrado, null, 'Escribe tus datos. Si ya estabas registrado(a), tus datos guardados no se modifican sin verificar tu identidad.');
+    mostrarFormulario(docRegistrado, null, 'Escribe tus datos para inscribirte.');
   });
 
   function manejarYaInscrito(data) {
