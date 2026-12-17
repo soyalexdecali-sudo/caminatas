@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registro de caminata</title>
-<script src="config-legal.js"></script>
+<script>
+  // Carga siempre la versión más reciente de config-legal.js (evita la caché del navegador y de GitHub Pages)
+  document.write('<script src="config-legal.js?v=' + Date.now() + '"><\/script>');
+</script>
 <style>
   * { box-sizing: border-box; }
   body {

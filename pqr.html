@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peticiones, quejas y reclamos – Caminatas</title>
-<script src="config-legal.js"></script>
+<script>
+  // Carga siempre la versión más reciente de config-legal.js (evita la caché del navegador y de GitHub Pages)
+  document.write('<script src="config-legal.js?v=' + Date.now() + '"><\/script>');
+</script>
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f2f5f3; margin: 0; padding: 24px 16px 48px; color: #1f2a24; }
