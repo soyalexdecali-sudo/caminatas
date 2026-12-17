@@ -278,7 +278,7 @@
         <input type="file" id="nequi-archivo" accept="image/*,application/pdf">
         <label for="nequi-ref">Número de referencia de Nequi <span class="opcional">(opcional)</span></label>
         <input type="text" id="nequi-ref" placeholder="Ej: M1234567">
-        <button class="btn-nequi" id="btn-enviar-comprobante" disabled>💜 Enviar comprobante</button>
+        <button class="btn-nequi" id="btn-enviar-comprobante">💜 Enviar comprobante</button>
         <p class="ayuda" id="nequi-whatsapp"></p>
       </div>
 
@@ -917,7 +917,12 @@
     const sel = document.querySelector('input[name="opcion-pago"]:checked');
     const file = $('nequi-archivo').files[0];
     const hint = $('hint-monto-wompi');
-    if (!sel) { hint.innerHTML = aviso('error', 'Elige tu opción de pago.'); mostrar('hint-monto-wompi'); return; }
+    if (!sel) {
+      hint.innerHTML = aviso('error', 'Primero elige arriba la opción de pago que transferiste.');
+      mostrar('hint-monto-wompi');
+      $('opciones-pago-lista').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (!file) { hint.innerHTML = aviso('error', 'Adjunta la captura o el PDF del comprobante.'); mostrar('hint-monto-wompi'); return; }
     this.disabled = true;
     const textoBtn = this.textContent;
